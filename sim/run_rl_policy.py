@@ -21,6 +21,11 @@ KP, KD, TLIM = 20.0, 0.5, 23.5
 DT_CTRL, DECIM = 0.005, 4
 
 
+def yaw_of(d):
+    R = d.xmat[1].reshape(3, 3)
+    return float(np.degrees(np.arctan2(R[1, 0], R[0, 0])))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", default=str(ROOT / "policies/go2_robot_lab.pt"))
@@ -54,11 +59,13 @@ def main():
 
     viewer = None
     if a.viewer:
-        import mujoco.viewer
-        viewer = mujoco.viewer.launch_passive(m, d)
+        from mujoco import viewer as mjv
+        viewer = mjv.launch_passive(m, d)
 
     n = int(a.seconds / (DT_CTRL * DECIM))
     x0 = d.qpos[:2].copy()
+    yaw0 = yaw_of(d)
+    vb = []
     minz, maxtilt = 9.0, 0.0
     for _ in range(n):
         with torch.no_grad():
@@ -72,9 +79,11 @@ def main():
         up_z = d.xmat[1].reshape(3, 3)[2, 2]  # world-z component of body-z axis
         maxtilt = max(maxtilt, float(np.degrees(np.arccos(np.clip(up_z, -1, 1)))))
         minz = min(minz, d.qpos[2])
+        vb.append(d.xmat[1].reshape(3, 3).T @ d.qvel[:3])
         if viewer:
             viewer.sync()
     print(f"t={a.seconds}s cmd={cmd} -> disp_xy={(d.qpos[:2] - x0).round(2)} "
+          f"yaw_change={yaw_of(d) - yaw0:.1f}deg v_body(mean last half)={np.mean(vb[len(vb)//2:], axis=0).round(2)} "
           f"z={d.qpos[2]:.3f} min_z={minz:.3f} max_tilt={maxtilt:.1f}deg")
 
 

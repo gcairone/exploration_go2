@@ -7,3 +7,5 @@ share/2readme.txt
 share/readme.txt
 share/params_mid360.yamlsim/.venv/
 __pycache__/
+sim/third_party/
+sim/policies/
