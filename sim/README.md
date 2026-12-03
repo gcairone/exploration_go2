@@ -19,3 +19,14 @@ Model: `assets/unitree_go2` (MuJoCo Menagerie @526cc49, BSD-3). All runs headles
 
 Not tried (need ROS2 / unitree_sdk2 build): unitreerobotics/unitree_mujoco (SDK bridge, same API as the real robot),
 legubiao/quadruped_ros2_control (OCS2 NMPC+WBC, RL controller), iit-DLSLab/Quadruped-PyMPC (pixi, acados, pinocchio).
+
+## Chosen controller: planner + gait + MPC + WBC (`go2_sim.py`)
+
+Lightest and most robust of the three (pure Python, ~2x faster than real time on one core, no ROS/torch needed at runtime).
+`Go2Sim` wraps it with a Nav2-style interface: `set_cmd_vel(vx, vy, wz)`, `advance(dt)`, `pose()`, `body_vel()`.
+
+Robustness (`test_robustness.py`: random piecewise-constant commands, 20% stops, vx in [-0.3,0.6], vy +-0.3, wz +-0.8, 60 s):
+- raw controller: 3/5 seeds fell (vx=0.6 alone falls at 5 s; abrupt sign flips / starts from standstill with diagonal commands);
+- with the wrapper's envelope clip (vx<=0.35, vx>=-0.3, |vy|<=0.3, |wz|<=0.8, |wz|<=0.4 above vx 0.25), command ramp
+  (0.4 m/s^2, 0.8 rad/s^2) and STAND only after 0.5 s at zero: **8/8 seeds survive 60 s**, max tilt 23 deg, 0 WBC failures.
+Tracking fidelity is secondary: the ramp/limits trade tracking accuracy for not falling.
