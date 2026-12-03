@@ -9,3 +9,4 @@ share/params_mid360.yamlsim/.venv/
 __pycache__/
 sim/third_party/
 sim/policies/
+sim/.cache/

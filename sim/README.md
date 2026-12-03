@@ -30,3 +30,17 @@ Robustness (`test_robustness.py`: random piecewise-constant commands, 20% stops,
 - with the wrapper's envelope clip (vx<=0.35, vx>=-0.3, |vy|<=0.3, |wz|<=0.8, |wz|<=0.4 above vx 0.25), command ramp
   (0.4 m/s^2, 0.8 rad/s^2) and STAND only after 0.5 s at zero: **8/8 seeds survive 60 s**, max tilt 23 deg, 0 WBC failures.
 Tracking fidelity is secondary: the ramp/limits trade tracking accuracy for not falling.
+
+## Sensors for the full-pipeline test (`mid360.py`, `world.py`)
+
+- `world.py`: MuJoCo maze built from `share/maze_creator/maze.txt` (same geometry as the Gazebo generator). Start the robot >= 1 cell from walls.
+- `mid360.py`: Livox Mid-360 as MuJoCo ray casting (`mj_multiRay`) with the real non-repetitive scan pattern
+  (`livox_laser_simulation/scan_mode/mid360.csv`, FOV +52/-7 deg, 200 kpts/s, 10 Hz), cast in 5 ms packets from the
+  sensor pose at that instant -> physical motion distortion; per-point time offset like a Livox driver. Post-processing:
+  range noise (2 cm + 0.05 cm/m), angular jitter, min/max range, grazing-angle and random dropout, intensity.
+  IMU (ICM-40609 class, 200 Hz): MuJoCo accelerometer/gyro at the sensor site + white noise + bias random walk.
+  Default mount: top-centre of the back, (0, 0, 0.10) m from `base`, level (`LidarCfg.pos/rpy`). Robot geoms are invisible to the rays.
+- `check_lidar.py` -> `media/lidar_check.png`. Measured: standing |acc| = 9.818 m/s^2 (noise 6 mm/s^2); trotting IMU peaks 41 m/s^2,
+  gyro rms 1 rad/s; outer wall face reconstructed at 5.744 m vs 5.750 m true (sigma 3.3 cm); ~16.7k pts/scan (rest: no hit, open sky);
+  ~1 s of simulation per 0.9 s wall (lidar + robot, one core).
+- Not modelled: mixed pixels at depth edges, multi-return, material reflectivity, rain/dust, lidar-IMU time offset.

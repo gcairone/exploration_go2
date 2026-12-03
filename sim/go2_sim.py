@@ -28,7 +28,7 @@ VX_FAST = 0.25
 
 
 class Go2Sim:
-    def __init__(self, world_edit=None, terrain=None):
+    def __init__(self, world_edit=None, terrain=None, start=(0.0, 0.0, 0.0)):
         edit = terrain.add_to_spec if terrain is not None else None
         if world_edit is not None and edit is not None:
             raise ValueError("pass either world_edit or terrain")
@@ -36,6 +36,12 @@ class Go2Sim:
         self.data = mujoco.MjData(self.model)
         self.ctrl = StackController(self.model, terrain=terrain)
         self.ctrl.reset(self.data)
+        x, y, yaw = start
+        self.data.qpos[0:2] = (x, y)
+        self.data.qpos[3:7] = (np.cos(yaw / 2), 0, 0, np.sin(yaw / 2))
+        self.ctrl.yaw_des = yaw
+        mujoco.mj_forward(self.model, self.data)
+        self._nstep = 0
         self.dt = self.model.opt.timestep
         self.cmd = (0.0, 0.0, 0.0)       # latest (limited) request
         self._smooth = np.zeros(3)       # ramped command actually sent to the controller
@@ -60,13 +66,14 @@ class Go2Sim:
 
     def advance(self, seconds):
         n = max(1, int(round(seconds / self.dt)))
-        for i in range(n):
-            if i % CHUNK == 0:   # ramp the command every CHUNK physics steps
+        for _ in range(n):
+            if self._nstep % CHUNK == 0:   # ramp the command every CHUNK physics steps
                 step = ACC * CHUNK * self.dt
                 self._smooth += np.clip(np.array(self.cmd) - self._smooth, -step, step)
                 self._send()
             self.data.ctrl[:] = self.ctrl.torques(self.data, self.dt)
             mujoco.mj_step(self.model, self.data)
+            self._nstep += 1
         return self.data.time
 
     def pose(self):

@@ -10,6 +10,7 @@ fetch() { # name url commit
   git -C "third_party/$1" checkout -q "$3"
 }
 fetch rl_sar                      https://github.com/fan-ziqi/rl_sar.git                          376d42c9b128f963ab08579762d5a216a976ce39
+fetch livox_laser_simulation       https://github.com/Livox-SDK/livox_laser_simulation.git         1cce1073633a062b92e30243a4c2920e45551bb5
 fetch quadruped_wbc               https://github.com/benaziel/quadruped_wbc.git                   9b757ac73147f0d823e67efcf5e7b7c23d6cd5b8
 fetch quadruped-locomotion-mujoco https://github.com/vedmunj-iitb/quadruped-locomotion-mujoco.git 0b914e4e138f6d2ec1b5428031d936c10d49cdd1
 # quadruped-locomotion-mujoco expects the menagerie model under its own third_party/
