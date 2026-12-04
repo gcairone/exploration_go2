@@ -38,12 +38,27 @@ def world_json_check():
                     if m < best[0]: best = (m, dx, dy, yaw)
     score(*best[1:]); v = score.last; pc = np.percentile(v, [25, 50, 75, 90, 95]); w30 = np.mean(v <= 0.30)
     print(f"floor of the cloud at z = {zf:.2f} m (sensor {h0:.2f} m above it); best rigid transform shift {best[1]:+.2f},{best[2]:+.2f} m, yaw {np.degrees(best[3]):+.2f} deg")
-    print(f"{len(pts)} points 0.1-2.2 m above the floor vs true surfaces: percentiles 25/50/75/90/95 = {', '.join(f'{100*q:.0f}' for q in pc)} cm, within 30 cm: {100*w30:.0f} %")
-    chk("3D cloud matches the world (>= 85 % of wall/furniture points within 30 cm of a true surface)", w30 >= 0.85)
-    pts = xyz[side]; tt = vt[side]; score(*best[1:]); v = score.last                       # by first-seen time: where does the map degrade?
-    for a in range(0, int(tt.max()) + 1, 100):
-        m = (tt >= a) & (tt < a + 100)
-        if m.sum() > 200: print(f"  points first seen {a:4d}-{a + 100:4d} s: {m.sum():6d}, median {100 * np.median(v[m]):.0f} cm, within 30 cm {100 * np.mean(v[m] <= 0.3):.0f} %")
+    print(f"{len(pts)} points 0.1-2.2 m above the floor vs true surfaces, one transform for the whole map: percentiles 25/50/75/90/95 = "
+          f"{', '.join(f'{100*q:.0f}' for q in pc)} cm, within 30 cm: {100*w30:.0f} %")
+    # FAST-LIO has no loop closure: the map frame drifts slowly, so one rigid transform for a long run mixes drift with map errors.
+    # Fit each 200 s slice of the map (by first-seen time) on its own: a corrupted slice (z jump, smeared walls) fails, slow drift shows as a changing shift.
+    allp, tt = xyz[side], vt[side]; fits = []
+    for a in range(0, int(tt.max()) + 1, 200):
+        m = (tt >= a) & (tt < a + 200)
+        if m.sum() < 500: continue
+        pts = allp[m][:: max(1, m.sum() // 6000)]; b = (9, 0, 0, 0)
+        for yaw in best[3] + np.radians(np.arange(-2, 2.01, 0.5)):
+            for dx in best[1] + np.arange(-0.6, 0.61, 0.1):
+                for dy in best[2] + np.arange(-0.6, 0.61, 0.1):
+                    mm = score(dx, dy, yaw)
+                    if mm < b[0]: b = (mm, dx, dy, yaw)
+        score(*b[1:]); w = np.mean(score.last <= 0.3); fits.append((a, b, w))
+        print(f"  points first seen {a:4d}-{a + 200:4d} s: {m.sum():6d}, own transform shift {b[1]:+.1f},{b[2]:+.1f} m yaw {np.degrees(b[3]):+.1f} deg, "
+              f"median {100 * b[0]:.0f} cm, within 30 cm {100 * w:.0f} %")
+    sh = np.array([[f[1][1], f[1][2]] for f in fits]); drift = np.hypot(*(sh - sh[0]).T).max()
+    chk("3D cloud matches the world locally (each 200 s slice >= 85 % within 30 cm of a true surface, own rigid transform)", min(f[2] for f in fits) >= 0.85,
+        f"(worst {100 * min(f[2] for f in fits):.0f} %)")
+    chk("map drift (shift of the slices vs the first) <= 1.0 m", drift <= 1.0, f"({drift:.2f} m)")
 def chk(name, cond, info=""):
     global ok; ok &= bool(cond); print(f"[{'OK ' if cond else 'BAD'}] {name} {info}")
 dt = np.diff(t); print(f"snapshots {len(t)}, span {t[0]:.0f}-{t[-1]:.0f} s, grid crop {grids.shape[1:]} @ {gi[0]:.2f} m, {len(vox)} voxels")
@@ -93,4 +108,4 @@ elif len(sys.argv) > 4:
     best = (best[0], w30)
     chk("3D cloud matches the maze walls (>= 85 % of wall points within 30 cm of a true wall surface)", best[1] >= 0.85)
 print("RECORDING OK" if ok else "RECORDING HAS PROBLEMS")
-fl = xyz[(xyz[:, 2] < 0.1)]; print(f"floor-level voxels (z < 0.1 m): {len(fl)}; their z: 5-95 % range {np.percentile(fl[:,2],5):.2f}..{np.percentile(fl[:,2],95):.2f} m (true floor at about -0.4)")
+fl = xyz[(xyz[:, 2] < 0.1)]; print(f"floor-level voxels (z < 0.1 m): {len(fl)}; their z: 5-95 % range {np.percentile(fl[:,2],5):.2f}..{np.percentile(fl[:,2],95):.2f} m")

@@ -56,10 +56,11 @@ class GoalManager(Node):
         self.candidates = []
         self.scores = []
         self.index = 0
-        self.failed = []          # (x, y, t) of goals that were rejected/aborted
+        self.failed = []          # (x, y, t, radius): goals that were rejected/aborted (blacklist_radius) or reached while their frontier stayed (reached_radius)
         self.cur_xy = None
         self.declare_parameter('blacklist_radius', 1.0)
         self.declare_parameter('blacklist_ttl', 300.0)
+        self.declare_parameter('reached_radius', 0.5)     # a frontier still there after reaching it cannot be cleared from that spot: do not resend it
         self.declare_parameter('stall_timeout', 25.0)     # cancel + blacklist a goal when the robot has not moved 0.3 m for this long
         self.stall_timeout = self.get_parameter('stall_timeout').value; self.stalled = False; self.prog = None
         self.create_timer(2.0, self.watchdog)
@@ -71,6 +72,7 @@ class GoalManager(Node):
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10); self.create_timer(0.05, self.escape_step)
         self.blacklist_radius = self.get_parameter('blacklist_radius').value
         self.blacklist_ttl = self.get_parameter('blacklist_ttl').value
+        self.reached_radius = self.get_parameter('reached_radius').value
         self.current_goal_handle = None
         self.current_score = None
         self.num_frontiers = 0
@@ -221,7 +223,7 @@ class GoalManager(Node):
         self.failed = [f for f in self.failed if now - f[2] < self.blacklist_ttl]
         for i, c in enumerate(self.candidates):
             p = c.pose.position
-            if all(math.hypot(p.x - fx, p.y - fy) > self.blacklist_radius for fx, fy, _ in self.failed):
+            if all(math.hypot(p.x - fx, p.y - fy) > r for fx, fy, _, r in self.failed):
                 return i
         return None
 
@@ -317,8 +319,8 @@ class GoalManager(Node):
             self.transition_to(State.GOAL_CHOICE)
             self.execute_goal_choice()
             return
-        if not success and self.cur_xy is not None:
-            self.failed.append((*self.cur_xy, time.time()))
+        if self.cur_xy is not None:     # original: a reached goal whose frontier persists is resent at once (succeeds instantly, loops)
+            self.failed.append((*self.cur_xy, time.time(), self.blacklist_radius if not success else self.reached_radius))
         self.index += 1
         
         self.transition_to(State.GOAL_CHOICE)
