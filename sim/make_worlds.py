@@ -4,7 +4,7 @@ to media/worlds.png, and checks the margins: every free cell must be reachable t
   offices    : angled corridor, offices, nested small rooms, open space with desks and pillars, meeting room, storage
   warehouse  : hall with shelving rows, pillar grid, barriers (one angled), pallets; diagonal office corridor with small rooms
   apartments : two flats (living, kitchen, bedrooms, bathrooms, chamfered corner) around an open courtyard; crooked corridor
-Ceilings at 2.3-3.0 m per room, some rooms (and the courtyard / half the hall) without one. Walls 3.0 m, doors 1.2 m, floor flat.
+Ceilings at 2.3-3.0 m per room, some rooms (and the courtyard / half the hall) without one. Walls 3.0 m, doors 1.5 m, floor flat.
 usage: make_worlds.py [--no-plot]"""
 import sys, pathlib, math, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from worlds import Builder, margins   # noqa: E402

@@ -29,7 +29,7 @@ class Builder:
     def cyl(self, c, r, z1, k="pillar"):
         self.s["geoms"].append(dict(t="cyl", c=[float(c[0]), float(c[1]), z1 / 2], r=r, hz=z1 / 2, k=k))
 
-    def wall(self, a, b, doors=(), door_w=1.2, t=None, z1=None, k="wall"):
+    def wall(self, a, b, doors=(), door_w=1.5, t=None, z1=None, k="wall"):
         """Straight wall a->b (centre line), extended by t/2 at both ends so corners close; doors = centres (m from a)."""
         t = self.t if t is None else t; a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); u = (b - a) / L
         starts = [-t / 2] + [d + door_w / 2 for d in sorted(doors)]; ends = [d - door_w / 2 for d in sorted(doors)] + [L + t / 2]
