@@ -58,9 +58,13 @@ class Projector(Node):
         flo = np.unique(self.cell(floor_pts), axis=0) if len(floor_pts) else np.zeros((0, 2), np.int64)
         ends = np.concatenate([hits, flo]); is_hit = np.r_[np.ones(len(hits), bool), np.zeros(len(flo), bool)]
         if len(ends) == 0: return
-        # sample every ray at half-cell steps; free cells = all samples (end cell excluded for obstacle rays)
+        # sample every ray at half-cell steps; free cells = all samples but the LAST CELL of every ray (obstacle and floor rays):
+        # a floor hit at the foot of a wall falls in the wall's own cell, and with ~1 deg of SLAM yaw noise the rays graze
+        # thin (0.15 m = 1-2 cell) walls; carving the end cells erased whole stretches of interior walls in the room worlds
         dx, dy = ends[:, 0] - s[0], ends[:, 1] - s[1]; n_steps = np.maximum(np.maximum(np.abs(dx), np.abs(dy)) * 2, 1).astype(int)
-        idx = np.repeat(np.arange(len(ends)), n_steps); k = np.arange(n_steps.sum()) - np.repeat(np.cumsum(n_steps) - n_steps, n_steps)
+        n_keep = np.maximum(n_steps - 2, 0); m = n_keep > 0; ends, is_hit, dx, dy, n_steps, n_keep = ends[m], is_hit[m], dx[m], dy[m], n_steps[m], n_keep[m]
+        if len(ends) == 0: return
+        idx = np.repeat(np.arange(len(ends)), n_keep); k = np.arange(n_keep.sum()) - np.repeat(np.cumsum(n_keep) - n_keep, n_keep)
         f = k / n_steps[idx]; cx = np.rint(s[0] + dx[idx] * f).astype(np.int64); cy = np.rint(s[1] + dy[idx] * f).astype(np.int64)
         free = np.unique(np.stack([cx, cy], 1), axis=0)
         free = free[(free[:, 0] >= 0) & (free[:, 0] < self.W) & (free[:, 1] >= 0) & (free[:, 1] < self.H)]
