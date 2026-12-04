@@ -43,12 +43,16 @@ if LRAD is not None: lc["robot_radius"] = LRAD
 if MODE == "footprint":
     for cm in (lc, gc): cm.pop("robot_radius", None); cm["footprint"] = FOOT
 if MODE.startswith("hybrid"): lc.pop("robot_radius", None); lc["footprint"] = FOOT
-if MODE == "hybrid_shim":
+if MODE == "hybrid_omni":       # + the Go2 can side-step and walk backwards: lets DWB get out of a corner it cannot turn in (0.7 m body)
+    f.update(min_vel_x=-0.15, min_vel_y=-0.2, max_vel_y=0.2, vy_samples=7, vx_samples=12)
+    vs = out["velocity_smoother"]["ros__parameters"]
+if MODE in ("hybrid_shim", "hybrid_omni"):
     f.update(plugin="nav2_rotation_shim_controller::RotationShimController", primary_controller="dwb_core::DWBLocalPlanner",
              angular_dist_threshold=0.6, forward_sampling_distance=0.5, rotate_to_heading_angular_vel=0.6, max_angular_accel=2.0, simulate_ahead_time=1.0)
 pl = out["planner_server"]["ros__parameters"]["GridBased"]; pl.update(use_astar=True, allow_unknown=False, tolerance=0.3)
 vs = out["velocity_smoother"]["ros__parameters"]
-vs.update(max_velocity=[VX, 0.0, WZ], min_velocity=[-0.2, 0.0, -WZ], max_accel=[1.0, 0.0, 2.0], max_decel=[-1.0, 0.0, -2.0])
+VY = 0.2 if MODE == "hybrid_omni" else 0.0
+vs.update(max_velocity=[VX, VY, WZ], min_velocity=[-0.2, -VY, -WZ], max_accel=[1.0, 1.0, 2.0], max_decel=[-1.0, -1.0, -2.0])
 bh = out["behavior_server"]["ros__parameters"]; bh.update(max_rotational_vel=0.6, min_rotational_vel=0.3)
 yaml.safe_dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), OUTNAME), "w"), sort_keys=False)
 print("wrote", OUTNAME)
