@@ -18,6 +18,8 @@ f["BaseObstacle.scale"] = 0.1
 # default = the values of share/nav2_params_robot.yaml (robot_radius 0.22, inflation 0.35, cost scaling 3.0);
 # "footprint" = Go2 body as a 0.70 x 0.32 m rectangle (inscribed radius 0.16 instead of 0.22) -> wider band in 1 m corridors
 MODE = sys.argv[1] if len(sys.argv) > 1 else "radius"
+GRES = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1       # global costmap resolution (match the projector map)
+OUTNAME = sys.argv[3] if len(sys.argv) > 3 else "nav2_sim.yaml"
 RAD, INFL, CS = 0.22, 0.35, 3.0
 FOOT = "[[0.35, 0.16], [0.35, -0.16], [-0.35, -0.16], [-0.35, 0.16]]"
 if MODE == "footprint": INFL = 0.45
@@ -28,7 +30,7 @@ lc["static_layer"] = {"plugin": "nav2_costmap_2d::StaticLayer", "map_topic": "/p
 lc["inflation_layer"].update(cost_scaling_factor=CS, inflation_radius=INFL)
 lc.pop("voxel_layer", None)
 gc = out["global_costmap"]["global_costmap"]["ros__parameters"]
-gc.update(robot_radius=RAD, resolution=0.1, track_unknown_space=True, plugins=["static_layer", "inflation_layer"])
+gc.update(robot_radius=RAD, resolution=GRES, track_unknown_space=True, plugins=["static_layer", "inflation_layer"])
 gc["static_layer"] = {"plugin": "nav2_costmap_2d::StaticLayer", "map_topic": "/projected_map", "map_subscribe_transient_local": True,
                       "subscribe_to_updates": False}
 gc["inflation_layer"].update(cost_scaling_factor=CS, inflation_radius=INFL)
@@ -39,5 +41,5 @@ pl = out["planner_server"]["ros__parameters"]["GridBased"]; pl.update(use_astar=
 vs = out["velocity_smoother"]["ros__parameters"]
 vs.update(max_velocity=[VX, 0.0, WZ], min_velocity=[-0.2, 0.0, -WZ], max_accel=[1.0, 0.0, 2.0], max_decel=[-1.0, 0.0, -2.0])
 bh = out["behavior_server"]["ros__parameters"]; bh.update(max_rotational_vel=0.6, min_rotational_vel=0.3)
-yaml.safe_dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nav2_sim.yaml"), "w"), sort_keys=False)
+yaml.safe_dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), OUTNAME), "w"), sort_keys=False)
 print("wrote nav2_sim.yaml")

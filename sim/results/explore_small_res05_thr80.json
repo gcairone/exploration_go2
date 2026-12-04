@@ -1,0 +1,1125 @@
+{
+ "stop": "coverage",
+ "series": [
+  {
+   "t": 2.9,
+   "coverage": 0.4363,
+   "dist_m": 0.0,
+   "goals": 0,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 39
+  },
+  {
+   "t": 7.8,
+   "coverage": 0.5742,
+   "dist_m": 0.4,
+   "goals": 1,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 39
+  },
+  {
+   "t": 12.8,
+   "coverage": 0.5814,
+   "dist_m": 1.2,
+   "goals": 1,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 35
+  },
+  {
+   "t": 17.8,
+   "coverage": 0.582,
+   "dist_m": 1.3,
+   "goals": 1,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 22.8,
+   "coverage": 0.5828,
+   "dist_m": 1.4,
+   "goals": 1,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 27.8,
+   "coverage": 0.5828,
+   "dist_m": 1.6,
+   "goals": 1,
+   "succeeded": 0,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 32.8,
+   "coverage": 0.5833,
+   "dist_m": 2.0,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 37.8,
+   "coverage": 0.5842,
+   "dist_m": 2.2,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 42.8,
+   "coverage": 0.5842,
+   "dist_m": 2.3,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 47.8,
+   "coverage": 0.5842,
+   "dist_m": 2.4,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 52.8,
+   "coverage": 0.5842,
+   "dist_m": 2.5,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 57.8,
+   "coverage": 0.5842,
+   "dist_m": 2.7,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 62.8,
+   "coverage": 0.5842,
+   "dist_m": 2.8,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 67.8,
+   "coverage": 0.5842,
+   "dist_m": 3.0,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 72.8,
+   "coverage": 0.5842,
+   "dist_m": 3.2,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 77.8,
+   "coverage": 0.5842,
+   "dist_m": 3.4,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 82.8,
+   "coverage": 0.5842,
+   "dist_m": 3.6,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 87.8,
+   "coverage": 0.5842,
+   "dist_m": 3.6,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 92.9,
+   "coverage": 0.5842,
+   "dist_m": 3.7,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 97.8,
+   "coverage": 0.5842,
+   "dist_m": 3.8,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 102.8,
+   "coverage": 0.5842,
+   "dist_m": 3.8,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 107.8,
+   "coverage": 0.5844,
+   "dist_m": 4.0,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 112.8,
+   "coverage": 0.5844,
+   "dist_m": 4.1,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 117.8,
+   "coverage": 0.5844,
+   "dist_m": 4.3,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 122.8,
+   "coverage": 0.5844,
+   "dist_m": 4.4,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 127.8,
+   "coverage": 0.5844,
+   "dist_m": 4.6,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 132.8,
+   "coverage": 0.5844,
+   "dist_m": 4.8,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 137.8,
+   "coverage": 0.5844,
+   "dist_m": 4.9,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 142.8,
+   "coverage": 0.5844,
+   "dist_m": 5.0,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 147.8,
+   "coverage": 0.5844,
+   "dist_m": 5.2,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 152.8,
+   "coverage": 0.5844,
+   "dist_m": 5.3,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 157.8,
+   "coverage": 0.5844,
+   "dist_m": 5.5,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 162.8,
+   "coverage": 0.5844,
+   "dist_m": 5.6,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 167.8,
+   "coverage": 0.5844,
+   "dist_m": 5.7,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 172.8,
+   "coverage": 0.5844,
+   "dist_m": 5.8,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 177.8,
+   "coverage": 0.5844,
+   "dist_m": 5.9,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 182.8,
+   "coverage": 0.5844,
+   "dist_m": 6.0,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 187.8,
+   "coverage": 0.5844,
+   "dist_m": 6.1,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 192.8,
+   "coverage": 0.5844,
+   "dist_m": 6.3,
+   "goals": 2,
+   "succeeded": 1,
+   "aborted": 0,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 197.8,
+   "coverage": 0.5844,
+   "dist_m": 6.4,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 202.8,
+   "coverage": 0.5844,
+   "dist_m": 6.6,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 207.8,
+   "coverage": 0.5844,
+   "dist_m": 6.7,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 212.8,
+   "coverage": 0.5844,
+   "dist_m": 6.8,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 217.8,
+   "coverage": 0.5844,
+   "dist_m": 6.9,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 222.8,
+   "coverage": 0.5844,
+   "dist_m": 7.1,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 227.8,
+   "coverage": 0.5844,
+   "dist_m": 7.2,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 232.8,
+   "coverage": 0.5844,
+   "dist_m": 7.3,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 237.8,
+   "coverage": 0.5844,
+   "dist_m": 7.5,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 242.8,
+   "coverage": 0.5844,
+   "dist_m": 7.5,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 247.8,
+   "coverage": 0.5844,
+   "dist_m": 7.7,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 252.8,
+   "coverage": 0.5844,
+   "dist_m": 7.8,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 257.8,
+   "coverage": 0.5844,
+   "dist_m": 7.9,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 262.8,
+   "coverage": 0.5844,
+   "dist_m": 8.0,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 267.8,
+   "coverage": 0.5844,
+   "dist_m": 8.2,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 272.8,
+   "coverage": 0.5844,
+   "dist_m": 8.3,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 277.8,
+   "coverage": 0.5844,
+   "dist_m": 8.5,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 282.8,
+   "coverage": 0.5844,
+   "dist_m": 8.6,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 287.8,
+   "coverage": 0.585,
+   "dist_m": 8.6,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 292.8,
+   "coverage": 0.585,
+   "dist_m": 8.7,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 297.8,
+   "coverage": 0.585,
+   "dist_m": 8.8,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 302.8,
+   "coverage": 0.585,
+   "dist_m": 9.0,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 307.8,
+   "coverage": 0.585,
+   "dist_m": 9.2,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 312.8,
+   "coverage": 0.585,
+   "dist_m": 9.4,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 33
+  },
+  {
+   "t": 317.8,
+   "coverage": 0.5853,
+   "dist_m": 9.7,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 322.8,
+   "coverage": 0.5853,
+   "dist_m": 10.0,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 40
+  },
+  {
+   "t": 327.8,
+   "coverage": 0.5853,
+   "dist_m": 10.1,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 42
+  },
+  {
+   "t": 332.8,
+   "coverage": 0.5853,
+   "dist_m": 10.2,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 337.8,
+   "coverage": 0.5853,
+   "dist_m": 10.3,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 342.8,
+   "coverage": 0.5853,
+   "dist_m": 10.4,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 347.8,
+   "coverage": 0.5853,
+   "dist_m": 10.5,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 352.8,
+   "coverage": 0.5853,
+   "dist_m": 10.6,
+   "goals": 3,
+   "succeeded": 1,
+   "aborted": 1,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 357.8,
+   "coverage": 0.5853,
+   "dist_m": 10.8,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 362.8,
+   "coverage": 0.5853,
+   "dist_m": 10.9,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 41
+  },
+  {
+   "t": 367.8,
+   "coverage": 0.6192,
+   "dist_m": 12.0,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 35
+  },
+  {
+   "t": 372.8,
+   "coverage": 0.7373,
+   "dist_m": 12.9,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 34
+  },
+  {
+   "t": 377.8,
+   "coverage": 0.7373,
+   "dist_m": 13.1,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 382.8,
+   "coverage": 0.7373,
+   "dist_m": 13.1,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 51
+  },
+  {
+   "t": 387.8,
+   "coverage": 0.7373,
+   "dist_m": 13.2,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 392.8,
+   "coverage": 0.7373,
+   "dist_m": 13.3,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 397.8,
+   "coverage": 0.7373,
+   "dist_m": 13.4,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 402.8,
+   "coverage": 0.7373,
+   "dist_m": 13.5,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 407.8,
+   "coverage": 0.7373,
+   "dist_m": 13.6,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 50
+  },
+  {
+   "t": 412.8,
+   "coverage": 0.7373,
+   "dist_m": 13.9,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 49
+  },
+  {
+   "t": 417.8,
+   "coverage": 0.7373,
+   "dist_m": 14.1,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 52
+  },
+  {
+   "t": 422.8,
+   "coverage": 0.7373,
+   "dist_m": 14.2,
+   "goals": 4,
+   "succeeded": 1,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 52
+  },
+  {
+   "t": 427.8,
+   "coverage": 0.7373,
+   "dist_m": 15.1,
+   "goals": 5,
+   "succeeded": 2,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 51
+  },
+  {
+   "t": 432.8,
+   "coverage": 0.8057,
+   "dist_m": 16.6,
+   "goals": 5,
+   "succeeded": 2,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 69
+  },
+  {
+   "t": 437.8,
+   "coverage": 0.8126,
+   "dist_m": 17.0,
+   "goals": 5,
+   "succeeded": 2,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 42
+  },
+  {
+   "t": 442.8,
+   "coverage": 0.8126,
+   "dist_m": 17.1,
+   "goals": 6,
+   "succeeded": 3,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 40
+  },
+  {
+   "t": 447.8,
+   "coverage": 0.8176,
+   "dist_m": 18.3,
+   "goals": 6,
+   "succeeded": 3,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 40
+  },
+  {
+   "t": 452.8,
+   "coverage": 0.8664,
+   "dist_m": 19.9,
+   "goals": 6,
+   "succeeded": 3,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 56
+  },
+  {
+   "t": 457.8,
+   "coverage": 0.8664,
+   "dist_m": 20.1,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 462.8,
+   "coverage": 0.8664,
+   "dist_m": 20.8,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 467.8,
+   "coverage": 0.8664,
+   "dist_m": 22.2,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 472.8,
+   "coverage": 0.8664,
+   "dist_m": 23.7,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 477.8,
+   "coverage": 0.8664,
+   "dist_m": 24.1,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 482.8,
+   "coverage": 0.8664,
+   "dist_m": 24.2,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 487.8,
+   "coverage": 0.8664,
+   "dist_m": 24.2,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 492.8,
+   "coverage": 0.8664,
+   "dist_m": 24.4,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 31
+  },
+  {
+   "t": 497.8,
+   "coverage": 0.8664,
+   "dist_m": 24.6,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 25
+  },
+  {
+   "t": 502.8,
+   "coverage": 0.8678,
+   "dist_m": 26.0,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 10
+  },
+  {
+   "t": 507.8,
+   "coverage": 0.8756,
+   "dist_m": 26.5,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 8
+  },
+  {
+   "t": 512.8,
+   "coverage": 0.8778,
+   "dist_m": 26.5,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 9
+  },
+  {
+   "t": 517.8,
+   "coverage": 0.8778,
+   "dist_m": 26.6,
+   "goals": 7,
+   "succeeded": 4,
+   "aborted": 2,
+   "canceled": 0,
+   "frontier_pts": 9
+  },
+  {
+   "t": 522.8,
+   "coverage": 0.8778,
+   "dist_m": 26.9,
+   "goals": 8,
+   "succeeded": 4,
+   "aborted": 3,
+   "canceled": 0,
+   "frontier_pts": 9
+  },
+  {
+   "t": 527.8,
+   "coverage": 0.9034,
+   "dist_m": 27.1,
+   "goals": 8,
+   "succeeded": 4,
+   "aborted": 3,
+   "canceled": 0,
+   "frontier_pts": 14
+  },
+  {
+   "t": 532.8,
+   "coverage": 0.9034,
+   "dist_m": 27.2,
+   "goals": 8,
+   "succeeded": 4,
+   "aborted": 3,
+   "canceled": 0,
+   "frontier_pts": 14
+  },
+  {
+   "t": 537.8,
+   "coverage": 0.9034,
+   "dist_m": 27.2,
+   "goals": 8,
+   "succeeded": 4,
+   "aborted": 3,
+   "canceled": 0,
+   "frontier_pts": 13
+  },
+  {
+   "t": 542.8,
+   "coverage": 0.9034,
+   "dist_m": 27.2,
+   "goals": 8,
+   "succeeded": 4,
+   "aborted": 3,
+   "canceled": 0,
+   "frontier_pts": 15
+  },
+  {
+   "t": 547.8,
+   "coverage": 0.9034,
+   "dist_m": 27.2,
+   "goals": 9,
+   "succeeded": 4,
+   "aborted": 4,
+   "canceled": 0,
+   "frontier_pts": 15
+  },
+  {
+   "t": 552.8,
+   "coverage": 0.9034,
+   "dist_m": 27.3,
+   "goals": 9,
+   "succeeded": 4,
+   "aborted": 4,
+   "canceled": 0,
+   "frontier_pts": 15
+  },
+  {
+   "t": 557.9,
+   "coverage": 1.0,
+   "dist_m": 28.7,
+   "goals": 9,
+   "succeeded": 4,
+   "aborted": 4,
+   "canceled": 0,
+   "frontier_pts": 56
+  }
+ ]
+}
