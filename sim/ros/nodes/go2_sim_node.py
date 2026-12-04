@@ -43,7 +43,8 @@ def stamp(t_ns):
 class Go2SimNode(Node):
     def __init__(self):
         super().__init__("go2_sim")
-        P = self.declare_parameter
+        from rcl_interfaces.msg import ParameterDescriptor
+        P = lambda n, d: self.declare_parameter(n, d, ParameterDescriptor(dynamic_typing=True))   # `rtf:=0` / `start_row:=32` arrive as ints
         maze = P("maze", str(SIM.parent / "share/maze_creator/maze.txt")).value
         r, c = float(P("start_row", 7.5).value), float(P("start_col", 6).value)   # fractional = between cell centres
         yaw = float(P("start_yaw", 0.0).value)

@@ -155,3 +155,9 @@ sim/.venv/bin/python sim/analyze_map.py run.npz out.png sim/mazes/ring.txt 3.0 -
 * Nav2 needs intermediate goals: with `allow_unknown: false` a goal beyond the mapped area (projector range 12 m) cannot be planned, so route segments are cut every <= 5 m (`nav_laps.py`).
 * Caveat: this is a simulated IMU with ICM-40609-class noise and no calibration error; the real robot will drift more (extrinsics, time offset, walking vibrations). A 138-216 m route with 3 closures is
   not yet a case where a loop closure module is needed; it would be for longer routes or poorer geometry (long featureless corridors).
+
+## Real-time performance (4-core container)
+
+Whole stack (simulator node + FAST-LIO + projector + Nav2) on the 26 x 18 m maze, `rtf:=1.0`: 610 s of simulation took 610 s of wall clock (RTF 1.000, slowest 5 s window 0.98), 6153 scans, 2 "missed rate" warnings from Nav2 in the whole run.
+Headroom, free running (`rtf:=0`, FAST-LIO + projector, no Nav2): RTF 1.67; the simulator node is the limit (1 core at 100 %: physics + gait/MPC/WBC + 16.7 k lidar rays per scan), FAST-LIO ~29 % and the projector ~29 % of a core.
+`rtf:=0` / `start_row:=32` are accepted now (they arrive as ints; the node used to crash on them).
