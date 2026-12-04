@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Render a record_run.py recording: left = accumulated 3D map (slow orbit, ceiling hidden, coloured by height, robot + path), right = 2D map over time
-with the robot, its trajectory and the frontier points. usage: render_video.py REC.npz OUT_DIR [--frames 10,50,120] [--fps 30]
+"""Render a record_run.py recording: left = accumulated 3D map (fixed camera, ceiling hidden, coloured by height, robot + path), right = the 2D map over time
+drawn on the floor plane with the SAME camera (so the two panels overlap), with the robot, its trajectory and the frontier points.
+usage: render_video.py REC.npz OUT_DIR [--frames 10,50,120] [--fps 30] [--az -28] [--el 55]
 Without --frames: renders all snapshots to OUT_DIR/f%04d.png and encodes OUT_DIR/exploration.mp4 (ffmpeg)."""
 import sys, os, subprocess, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
@@ -9,37 +10,46 @@ sel = [int(v) for v in sys.argv[sys.argv.index("--frames") + 1].split(",")] if "
 fps = int(sys.argv[sys.argv.index("--fps") + 1]) if "--fps" in sys.argv else 30
 t, pose, grids, gi = d["t"], d["pose"], d["grids"], d["ginfo"]; fn = d["front_n"]; fo = np.r_[0, np.cumsum(fn)]; front = d["front"]
 vs = float(d["vox_size"]); vox, vt = d["vox"], d["vox_t"]; xyz = ((vox + 0.5) * vs).astype(np.float32)
-keep = xyz[:, 2] < 1.7                                           # hide the ceiling (slab at ~+2.0 m above the sensor start) so the inside is visible
+keep = xyz[:, 2] < 1.4                                           # hide the ceiling (voxels above 1.4 m: slab from ~1.5 to 2.2 m above the sensor start) so the inside is visible
 xyz, vt = xyz[keep], vt[keep]; order = np.argsort(vt); xyz, vt = xyz[order], vt[order]
 H, W = grids.shape[1:]; res = gi[0]; ext = [gi[1], gi[1] + W * res, gi[2], gi[2] + H * res]
-cmap2d = ListedColormap([(0.55, 0.55, 0.55), (1, 1, 1), (0, 0, 0)])            # unknown / free / occupied
-EL = np.radians(52); AZ0, AZ1 = np.radians(-70), np.radians(-20)
-cx, cy = xyz[:, 0].mean(), xyz[:, 1].mean(); R = 0.5 * np.hypot(np.ptp(xyz[:, 0]), np.ptp(xyz[:, 1]))
+cmap2d = ListedColormap([(0.17, 0.17, 0.17), (1, 1, 1), (0, 0, 0)])            # unknown / free / occupied
+arg = lambda k, dflt: float(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else dflt
+AZ, EL = np.radians(arg("--az", -28)), np.radians(arg("--el", 55)); ZF = -0.68          # fixed camera; ZF = floor height (mode of the lowest voxels)
+cx, cy = 0.5 * (xyz[:, 0].min() + xyz[:, 0].max()), 0.5 * (xyz[:, 1].min() + xyz[:, 1].max())
 
 
-def project(p, az):
+def project(p, az=AZ):
     q = p - np.array([cx, cy, 0.0]); x = q[..., 0] * np.cos(az) - q[..., 1] * np.sin(az); y = q[..., 0] * np.sin(az) + q[..., 1] * np.cos(az)
     return x, q[..., 2] * np.cos(EL) + y * np.sin(EL), y * np.cos(EL) - q[..., 2] * np.sin(EL)      # screen x, screen y, depth (bigger = farther)
 
 
-fig = plt.figure(figsize=(12.8, 6.4), dpi=100); a3 = fig.add_axes([0.01, 0.02, 0.48, 0.88]); a2 = fig.add_axes([0.52, 0.06, 0.47, 0.84])
+fig = plt.figure(figsize=(12.8, 6.4), dpi=100); a3 = fig.add_axes([0.005, 0.01, 0.49, 0.89]); a2 = fig.add_axes([0.505, 0.01, 0.49, 0.89])
+bx, by, _ = project(xyz); bx0, bx1, by0, by1 = bx.min(), bx.max(), by.min(), by.max(); pad = 0.04 * (bx1 - bx0)    # whole final map fits in the frame from the first frame
+asp = 0.49 * 12.8 / (0.89 * 6.4); w = max(bx1 - bx0 + 2 * pad, (by1 - by0 + 2 * pad) * asp); h = w / asp
+XL, YL = (0.5 * (bx0 + bx1) - w / 2, 0.5 * (bx0 + bx1) + w / 2), (0.5 * (by0 + by1) - h / 2, 0.5 * (by0 + by1) + h / 2)
+# the floor plane z=ZF in screen coordinates is an affine map of (x, y): the 2D grid is drawn with it (imshow + Affine2D)
+from matplotlib.transforms import Affine2D
+_o = np.array(project(np.array([0.0, 0.0, ZF]))); _x = np.array(project(np.array([1.0, 0.0, ZF]))) - _o; _y = np.array(project(np.array([0.0, 1.0, ZF]))) - _o
+FLOOR = Affine2D.from_values(_x[0], _x[1], _y[0], _y[1], _o[0], _o[1])
 frames = sel if sel is not None else range(len(t))
 for n, k in enumerate(frames):
-    az = AZ0 + (AZ1 - AZ0) * k / max(len(t) - 1, 1)
     a3.clear(); a2.clear(); m = vt <= t[k]; p = xyz[m]
-    sx, sy, dep = project(p, az); o = np.argsort(-dep)                                   # far to near
-    a3.scatter(sx[o], sy[o], c=p[o, 2], cmap="turbo", vmin=-0.6, vmax=1.7, s=3.2, marker="s", linewidths=0, rasterized=True)
-    tr = pose[: k + 1, :3].copy(); tr[:, 2] = -0.4; tx, ty, _ = project(tr, az); a3.plot(tx, ty, "-", color="w", lw=1.4, alpha=0.9)
-    rx, ry, _ = project(np.array([pose[k, 0], pose[k, 1], -0.4]), az); a3.plot([rx], [ry], "o", color="red", ms=9, mec="w")
-    a3.set_xlim(-R * 1.02, R * 1.02); a3.set_ylim(-R * 0.62, R * 0.62); a3.set_aspect("equal"); a3.set_facecolor("#111"); a3.set_xticks([]); a3.set_yticks([])
+    sx, sy, dep = project(p); o = np.argsort(-dep)                                   # far to near
+    a3.scatter(sx[o], sy[o], c=p[o, 2], cmap="turbo", vmin=-0.6, vmax=1.4, s=3.2, marker="s", linewidths=0, rasterized=True)
+    tr = pose[: k + 1, :3].copy(); tr[:, 2] = ZF; tx, ty, _ = project(tr); a3.plot(tx, ty, "-", color="w", lw=1.4, alpha=0.9)
+    rx, ry, _ = project(np.array([pose[k, 0], pose[k, 1], ZF])); a3.plot([rx], [ry], "o", color="red", ms=9, mec="w")
+    a3.set_xlim(*XL); a3.set_ylim(*YL); a3.set_aspect("equal"); a3.set_facecolor("#111"); a3.set_xticks([]); a3.set_yticks([])
     a3.set_title(f"3D map (FAST-LIO)  {len(p):,} voxels, ceiling hidden", fontsize=11)
-    g = grids[k]; a2.imshow(np.where(g == -1, 0, np.where(g == 0, 1, 2)), origin="lower", extent=ext, cmap=cmap2d, vmin=0, vmax=2, interpolation="nearest")
+    g = grids[k]; a2.set_facecolor("#111")
+    a2.imshow(np.where(g == -1, 0, np.where(g == 0, 1, 2)), origin="lower", extent=ext, cmap=cmap2d, vmin=0, vmax=2, interpolation="nearest", transform=FLOOR + a2.transData)
     f = front[fo[k]:fo[k + 1]]
-    if len(f): a2.plot(f[:, 0], f[:, 1], ".", color="orange", ms=2.5)
-    a2.plot(pose[: k + 1, 0], pose[: k + 1, 1], "-", color="#1f77b4", lw=1.3)
-    yw = pose[k, 3]; a2.annotate("", xy=(pose[k, 0] + 1.3 * np.cos(yw), pose[k, 1] + 1.3 * np.sin(yw)), xytext=(pose[k, 0], pose[k, 1]), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5, mutation_scale=18))
-    a2.plot([pose[k, 0]], [pose[k, 1]], "o", color="red", ms=11, mec="w", mew=1.5); a2.set_aspect("equal"); a2.set_xticks([]); a2.set_yticks([])
-    a2.set_title("2D map (/projected_map): white free, black occupied, grey unknown; orange = frontiers", fontsize=9)
+    if len(f): fx, fy, _ = project(np.c_[f[:, 0], f[:, 1], np.full(len(f), ZF)]); a2.plot(fx, fy, ".", color="orange", ms=2.5)
+    tx, ty, _ = project(np.c_[pose[: k + 1, 0], pose[: k + 1, 1], np.full(k + 1, ZF)]); a2.plot(tx, ty, "-", color="#1f77b4", lw=1.6)
+    yw = pose[k, 3]; hx, hy, _ = project(np.array([[pose[k, 0], pose[k, 1], ZF], [pose[k, 0] + 1.3 * np.cos(yw), pose[k, 1] + 1.3 * np.sin(yw), ZF]]))
+    a2.annotate("", xy=(hx[1], hy[1]), xytext=(hx[0], hy[0]), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5, mutation_scale=18))
+    a2.plot([hx[0]], [hy[0]], "o", color="red", ms=9, mec="w", mew=1.2); a2.set_xlim(*XL); a2.set_ylim(*YL); a2.set_aspect("equal"); a2.set_xticks([]); a2.set_yticks([])
+    a2.set_title("2D map (/projected_map, same camera): dark grey unknown, white free, black occupied; orange = frontiers", fontsize=8.5)
     fig.suptitle(f"t = {t[k]:5.0f} s   (simulated robot, SLAM + Nav2 + frontier exploration)", fontsize=12, y=0.985)
     fig.savefig(os.path.join(out, f"f{k:04d}.png" if sel is not None else f"f{n:04d}.png")); 
     if n % 25 == 0: print("frame", n, "/", len(frames), flush=True)

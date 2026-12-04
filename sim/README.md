@@ -167,7 +167,7 @@ Headroom, free running (`rtf:=0`, FAST-LIO + projector, no Nav2): RTF 1.67; the 
 `frontier_scanner` + `goal_manager` run **from the unmodified source tree** (`ros2_ws/src/explorer_pkg`, no colcon build needed) on top of sim + FAST-LIO + ray-traced projector + Nav2,
 starting from an unexplored maze; `config/explorer_sim.yaml` is the repo's `explorator_params.yaml` with only `map_topic: /projected_map` and `robot_frame: base_link` changed.
 `explore_eval.py` is a passive evaluator (coverage of the true traversable area = cells >= 0.3 m from walls, distance, goal outcomes).
-`coverage` allows 1 cell of tolerance, `coverage_strict` none; the first runs used a 3-cell (0.3 m) tolerance, which overstates it.
+`coverage` allows 1 cell of tolerance, `coverage_strict` none; the first runs (rows 1-7 below) used a 3-cell (0.3 m) tolerance and stopped at 99 %, which overstates it. The evaluator now stops at **strict** coverage >= 98.5 %, at the timeout, or after 90 s without `/frontiers`.
 
 ```bash
 sim/explore_run.sh MAZE.txt START_ROW START_COL MAP_SIZE_M TIMEOUT_S OUT_PREFIX
@@ -183,9 +183,9 @@ sim/explore_run.sh MAZE.txt START_ROW START_COL MAP_SIZE_M TIMEOUT_S OUT_PREFIX
 | 5 | small | threshold 80 + map and global costmap at **0.05 m** | **100 %** in 558 s, 28.7 m, 9 goals (4 ok, 4 aborted); map: 99.2 % occupied precision, 0 false obstacles (`media/explore_small_map.png`) |
 | 6 | ring 26 x 18 m | repo nodes + params | run 1: 95.3 % strict (99.5 % at 0.3 m tolerance), 443 s, 67.6 m, 21 goals; run 2: **stuck** at 43 % (3 ok / 16 aborted) |
 | 7 | ring | patched `goal_manager` (blacklist) | stuck at 64 % (10 ok / 12 aborted) |
-| 8 | ring | patched `goal_manager` + local-costmap radius 0.17 (`nav2_sim_lrad17.yaml`) | **2 runs out of 2**: 99.05 % (96.1 % strict) in 418 s / 65 m, 18 ok / 1 aborted; 99.1 % (96.4 % strict) in 567 s / 72 m, 18 ok / 3 aborted (`media/explore_ring_lrad_map.png`) |
+| 8 | ring | patched `goal_manager` + local-costmap radius 0.17 (`nav2_sim_lrad17.yaml`) | **4 runs out of 5**: 99.05 % (96.1 % strict) in 418 s / 65 m, 18 ok / 1 aborted; 99.1 % (96.4 % strict) in 567 s / 72 m, 18 ok / 3 aborted (`media/explore_ring_lrad_map.png`); a third one also finished; the video run reached 98.1 % strict at 724 s / 102 m; **run 4 stuck** (killed after 493 s) |
 
-Only one run of each small-maze variant, two of the ring ones with the final recipe: the failures above are not rare, the same configuration (6) both worked and got stuck.
+Only one run of each small-maze variant, five of the ring ones with the final recipe: the failures above are not rare, the same configuration (6) both worked and got stuck, and the final recipe (8) is not deterministic either (`results/explore_ring_*.json`; the per-run series were not kept).
 
 What I found in the nodes (they are not modified; the patched copy is `sim/explorer_patched/explorer_pkg/goal_manager.py`, see `diff` against the original):
 * **`goal_manager` only ever retries candidate 1 or 2.** Every `/frontier_candidates` message (every ~3 s) sets `index = 0` even while navigating, and each abort does `index += 1`, so after a failure it always sends candidate #2
@@ -205,8 +205,10 @@ and continuously the 3D map = `/cloud_registered` voxelised at 10 cm with the ti
 ```bash
 sim/.venv/bin/python sim/check_recording.py REC.npz sim/mazes/ring.txt 3.0 -16.25   # sanity checks (below) -- run this BEFORE rendering
 sim/.venv/bin/python sim/trim_recording.py REC.npz TMAX OUT.npz                    # optional: cut the recording
-sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --fps 30                  # frames + exploration.mp4 (left: 3D map, orbiting camera, ceiling hidden; right: 2D map, robot, path, frontiers)
+sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --fps 30                  # frames + exploration.mp4; options --az -28 --el 55 (camera)
 ```
+Both panels use the **same fixed camera** (`--az -28 --el 55`, framed on the final map from the first frame, no orbit): left the accumulated 3D map (ceiling hidden above 1.4 m, coloured by height, robot + path on the floor),
+right the 2D map drawn on the floor plane with the same projection (grey = unknown, white = free, black = occupied, orange = frontiers, robot arrow, trajectory), so the two overlap point by point.
 `media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (5.0 s, 800x400, 75 frames, ~290x) come from the recording in `results/exploration_recording.npz`
 (ring maze, patched `goal_manager` + local radius 0.17, 724 s of simulated time, 102 m, 21 of 25 goals reached; strict coverage 98.1 % at the cut, 32 frontier cells left).
 
@@ -216,4 +218,4 @@ with the SLAM yaw wobbling in turns, walls are ~+-10-20 cm thick in the 3D view)
 
 What the checks caught: the same run continued to 903 s and **degraded after ~750 s** (voxels first seen 750-905 s: median 20 cm, only 62 % within 30 cm, z range -2.0..3.0 m, estimated z jumping from -0.23 to +0.26 m) while the robot was doing recovery behaviours after aborted goals;
 it was cut at 725 s, when the map was already complete. An earlier recording stopped at the old 99 % criterion left the bottom corridor half explored, so `explore_eval.py` now stops at **strict** coverage >= 98.5 %
-(the table above used the 0.1 m-tolerance 99 % criterion, rows 6-8 a 0.3 m tolerance in the first runs). With the video runs the final recipe (rows 8) has 5 runs: 4 reached >= 96 % strict coverage, 1 got stuck at 43 % (`results/explore_ring_patched_manager_lrad017_run4_stuck.json`).
+(see the coverage note above). Final recipe (row 8), 5 runs: 4 reached >= 96 % strict coverage, 1 got stuck (`results/explore_ring_patched_manager_lrad017_run4_stuck.json`).

@@ -5,9 +5,11 @@ ros2_ws/install/
 ros2_ws/log/
 share/2readme.txt
 share/readme.txt
-share/params_mid360.yamlsim/.venv/
+share/params_mid360.yaml
+sim/.venv/
 __pycache__/
 sim/third_party/
 sim/policies/
 sim/.cache/
 sim/ros_ws/
+*.pyc
