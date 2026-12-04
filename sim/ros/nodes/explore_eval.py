@@ -54,14 +54,14 @@ class Eval(Node):
         if self.map is None or not self.gt or self.t0 is None: return
         mp = self.map; W, H = mp.info.width, mp.info.height; g = np.array(mp.data, np.int8).reshape(H, W)
         if self.gt_cells is None: self.gt_cells = self.truth(mp)
-        cov_free = binary_dilation(g == 0, iterations=3)                    # 0.3 m tolerance for the (rigid, <= 0.3 m) SLAM offset
+        free = g == 0; cov_tol = binary_dilation(free, iterations=1)         # 1 cell (0.1 / 0.05 m) tolerance; `coverage_strict` has none
         t = self.gt[-1][0] - self.t0; a = np.array(self.gt); dist = float(np.hypot(*np.diff(a[:, 1:3], axis=0).T).sum())
         st = list(self.goals.values()); n = lambda k: sum(s == k for s in st)
-        row = dict(t=round(t, 1), coverage=round(float(cov_free[self.gt_cells].mean()), 4), dist_m=round(dist, 1), goals=len(st),
+        row = dict(t=round(t, 1), coverage=round(float(cov_tol[self.gt_cells].mean()), 4), coverage_strict=round(float(free[self.gt_cells].mean()), 4), dist_m=round(dist, 1), goals=len(st),
                    succeeded=n(GoalStatus.STATUS_SUCCEEDED), aborted=n(GoalStatus.STATUS_ABORTED), canceled=n(GoalStatus.STATUS_CANCELED), frontier_pts=self.nfront)
         self.series.append(row); self.get_logger().info(str(row))
         quiet = self.t_front is not None and self.now() - self.t_front > 90 and t > 120      # scanner publishes only while frontiers exist
-        if t > self.timeout or row["coverage"] >= 0.995 or quiet: self.finish("timeout" if t > self.timeout else "coverage" if row["coverage"] >= 0.995 else "no frontiers for 90 s")
+        if t > self.timeout or row["coverage"] >= 0.99 or quiet: self.finish("timeout" if t > self.timeout else "coverage" if row["coverage"] >= 0.99 else "no frontiers for 90 s")
 
     def finish(self, why):
         mp = self.map; json.dump(dict(stop=why, series=self.series), open(self.out + ".json", "w"), indent=1)

@@ -20,6 +20,7 @@ f["BaseObstacle.scale"] = 0.1
 MODE = sys.argv[1] if len(sys.argv) > 1 else "radius"
 GRES = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1       # global costmap resolution (match the projector map)
 OUTNAME = sys.argv[3] if len(sys.argv) > 3 else "nav2_sim.yaml"
+LRAD = float(sys.argv[4]) if len(sys.argv) > 4 else None     # local-costmap robot radius (DWB collision check); default = global radius
 RAD, INFL, CS = 0.22, 0.35, 3.0
 FOOT = "[[0.35, 0.16], [0.35, -0.16], [-0.35, -0.16], [-0.35, 0.16]]"
 if MODE == "footprint": INFL = 0.45
@@ -35,6 +36,7 @@ gc["static_layer"] = {"plugin": "nav2_costmap_2d::StaticLayer", "map_topic": "/p
                       "subscribe_to_updates": False}
 gc["inflation_layer"].update(cost_scaling_factor=CS, inflation_radius=INFL)
 gc.pop("obstacle_layer", None)
+if LRAD is not None: lc["robot_radius"] = LRAD
 if MODE == "footprint":
     for cm in (lc, gc): cm.pop("robot_radius", None); cm["footprint"] = FOOT
 pl = out["planner_server"]["ros__parameters"]["GridBased"]; pl.update(use_astar=True, allow_unknown=False, tolerance=0.3)
