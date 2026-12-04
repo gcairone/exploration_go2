@@ -161,3 +161,39 @@ sim/.venv/bin/python sim/analyze_map.py run.npz out.png sim/mazes/ring.txt 3.0 -
 Whole stack (simulator node + FAST-LIO + projector + Nav2) on the 26 x 18 m maze, `rtf:=1.0`: 610 s of simulation took 610 s of wall clock (RTF 1.000, slowest 5 s window 0.98), 6153 scans, 2 "missed rate" warnings from Nav2 in the whole run.
 Headroom, free running (`rtf:=0`, FAST-LIO + projector, no Nav2): RTF 1.67; the simulator node is the limit (1 core at 100 %: physics + gait/MPC/WBC + 16.7 k lidar rays per scan), FAST-LIO ~29 % and the projector ~29 % of a core.
 `rtf:=0` / `start_row:=32` are accepted now (they arrive as ints; the node used to crash on them).
+
+## Closed-loop exploration with `explorer_pkg` (`explore_run.sh`, `ros/nodes/explore_eval.py`)
+
+`frontier_scanner` + `goal_manager` run **from the unmodified source tree** (`ros2_ws/src/explorer_pkg`, no colcon build needed) on top of sim + FAST-LIO + ray-traced projector + Nav2,
+starting from an unexplored maze; `config/explorer_sim.yaml` is the repo's `explorator_params.yaml` with only `map_topic: /projected_map` and `robot_frame: base_link` changed.
+`explore_eval.py` is a passive evaluator (coverage of the true traversable area = cells >= 0.3 m from walls, distance, goal outcomes).
+`coverage` allows 1 cell of tolerance, `coverage_strict` none; the first runs used a 3-cell (0.3 m) tolerance, which overstates it.
+
+```bash
+sim/explore_run.sh MAZE.txt START_ROW START_COL MAP_SIZE_M TIMEOUT_S OUT_PREFIX
+#   env: EXPLORER_PARAMS=config/explorer_sim_thr80.yaml  NAV2_PARAMS=config/nav2_sim_res05.yaml  MAP_RES=0.05  EXPLORER_PKG=$PWD/sim/explorer_patched
+```
+
+| # | maze | variant | result |
+|---|---|---|---|
+| 1 | small (1 m corridors) | repo nodes + params, map 0.1 m | **stuck**: 36 goals, 1 ok / 34 aborted, 8.8 m in 900 s, coverage 47 -> 62 % |
+| 2 | small | `reduction: dbscan` (eps 3.1, min_pts 7) | no candidate ever published, robot never moves |
+| 3 | small | dbscan, min_pts 3 | one goal, then 6-7 isolated frontier cells -> no cluster -> scanner stops publishing; stays at 62 % |
+| 4 | small | `occupancy_threshold: 80` | stuck again (22 goals, 1 ok) |
+| 5 | small | threshold 80 + map and global costmap at **0.05 m** | **100 %** in 558 s, 28.7 m, 9 goals (4 ok, 4 aborted); map: 99.2 % occupied precision, 0 false obstacles (`media/explore_small_map.png`) |
+| 6 | ring 26 x 18 m | repo nodes + params | run 1: 95.3 % strict (99.5 % at 0.3 m tolerance), 443 s, 67.6 m, 21 goals; run 2: **stuck** at 43 % (3 ok / 16 aborted) |
+| 7 | ring | patched `goal_manager` (blacklist) | stuck at 64 % (10 ok / 12 aborted) |
+| 8 | ring | patched `goal_manager` + local-costmap radius 0.17 (`nav2_sim_lrad17.yaml`) | **2 runs out of 2**: 99.05 % (96.1 % strict) in 418 s / 65 m, 18 ok / 1 aborted; 99.1 % (96.4 % strict) in 567 s / 72 m, 18 ok / 3 aborted (`media/explore_ring_lrad_map.png`) |
+
+Only one run of each small-maze variant, two of the ring ones with the final recipe: the failures above are not rare, the same configuration (6) both worked and got stuck.
+
+What I found in the nodes (they are not modified; the patched copy is `sim/explorer_patched/explorer_pkg/goal_manager.py`, see `diff` against the original):
+* **`goal_manager` only ever retries candidate 1 or 2.** Every `/frontier_candidates` message (every ~3 s) sets `index = 0` even while navigating, and each abort does `index += 1`, so after a failure it always sends candidate #2
+  (log: 35 x "goal 2/N", 1 x "goal 1/N", never 3+). With `reduction: none` candidates 1 and 2 are adjacent cells, so a failing frontier is retried forever. Patched copy: keep the index while navigating and blacklist failed goals (0.6 m, 120 s).
+* **`check_exploration_finished()` is never called**, and `frontier_scanner` stops publishing when there are no frontiers (`publish_empty_results` is commented out), so the manager never learns that exploration is over.
+* **False frontiers in wall holes** (cells the lidar did not hit): a free cell next to unknown space behind a wall. Goals there are against a wall and fail.
+* **Frontier goals hug unknown obstacles**: they sit on the known/unknown boundary, so an obstacle that appears when the robot arrives (a pillar) lands inside the robot's inscribed radius; DWB then has no valid trajectory and recovery cannot free the robot (the main cause of stalls 1, 4, 6 run 2, 7). A smaller local-costmap radius (0.17 m, still above the Go2 half-width 0.155 m) fixed this in the ring; the global planner keeps 0.22 m.
+* **`occupancy_threshold: 20` on the global costmap** means "outside the inflation radius" (costmap values are 0-100 scaled): in 1 m corridors with walls ~0.1 m thick in a 0.1 m map that leaves a single row of cells. `dbscan_min_pts: 7` (cells) is tuned for another map and finds no cluster here.
+* Map resolution matters in 1 m corridors: walls 0.1 m "fat" per side leave ~0.36 m for the robot centre; at 0.05 m ~0.46 m (run 5 vs 4).
+* `goal_manager` reads `thresh_front` but the yaml has `tresh_front` (typo, default 10 is used).
+* Performance is fine: the scanner cycle takes 15-26 ms on 400x400 and ~60 ms on 800x800 cells (pure Python); the per-cell `np.array(costmap)` I expected to be slow only runs for the few frontier cells.
