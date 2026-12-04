@@ -139,22 +139,33 @@ class SensorRig:
         self.tick = 1.0 / lidar_cfg.packet_hz; self.next_tick = sim.data.time + self.tick
         self._buf = []; self._poses = []; self._t0 = None
 
+    def step(self):
+        """One physics step. Returns (imu, scan): imu = (t, acc, gyr) when an IMU/lidar tick fell on this
+        step, else None; scan = dict when a 10 Hz scan was completed, else None."""
+        sim = self.sim
+        sim.advance(sim.dt)
+        if sim.data.time < self.next_tick - 1e-9:
+            return None, None
+        t = sim.data.time; self.next_tick += self.tick
+        acc, gyr = self.lidar.imu(sim.data, self.tick)
+        if self._t0 is None: self._t0 = t - self.tick
+        xyz, inten = self.lidar.packet(sim.data)
+        T = np.eye(4); T[:3, :3] = sim.data.site_xmat[self.lidar.site].reshape(3, 3); T[:3, 3] = sim.data.site_xpos[self.lidar.site]
+        self._buf.append((t - self._t0, xyz, inten)); self._poses.append(T)
+        scan = None
+        if len(self._buf) == self.packets_per_scan:
+            toff = np.concatenate([np.full(len(x), tt) for tt, x, _ in self._buf])
+            scan = dict(t0=self._t0, points=np.concatenate([x for _, x, _ in self._buf]),
+                        intensity=np.concatenate([i for _, _, i in self._buf]), dt=toff.astype(np.float32),
+                        pkt=np.concatenate([np.full(len(x), j, np.int16) for j, (_, x, _) in enumerate(self._buf)]),
+                        gt_poses=np.array(self._poses))   # sensor->world per packet (evaluation only)
+            self._buf = []; self._poses = []; self._t0 = None
+        return (t, acc, gyr), scan
+
     def advance(self, seconds):
         sim = self.sim; end = sim.data.time + seconds; imus, scans = [], []
         while sim.data.time < end - 1e-9:
-            sim.advance(sim.dt)     # one physics step
-            if sim.data.time >= self.next_tick - 1e-9:
-                t = sim.data.time; self.next_tick += self.tick
-                acc, gyr = self.lidar.imu(sim.data, self.tick); imus.append((t, acc, gyr))
-                if self._t0 is None: self._t0 = t - self.tick
-                xyz, inten = self.lidar.packet(sim.data)
-                T = np.eye(4); T[:3, :3] = sim.data.site_xmat[self.lidar.site].reshape(3, 3); T[:3, 3] = sim.data.site_xpos[self.lidar.site]
-                self._buf.append((t - self._t0, xyz, inten)); self._poses.append(T)
-                if len(self._buf) == self.packets_per_scan:
-                    toff = np.concatenate([np.full(len(x), tt) for tt, x, _ in self._buf])
-                    scans.append(dict(t0=self._t0, points=np.concatenate([x for _, x, _ in self._buf]),
-                                      intensity=np.concatenate([i for _, _, i in self._buf]), dt=toff.astype(np.float32),
-                                      pkt=np.concatenate([np.full(len(x), j, np.int16) for j, (_, x, _) in enumerate(self._buf)]),
-                                      gt_poses=np.array(self._poses)))   # sensor->world per packet (evaluation only)
-                    self._buf = []; self._poses = []; self._t0 = None
+            imu, scan = self.step()
+            if imu is not None: imus.append(imu)
+            if scan is not None: scans.append(scan)
         return imus, scans
