@@ -61,7 +61,7 @@ class Eval(Node):
                    succeeded=n(GoalStatus.STATUS_SUCCEEDED), aborted=n(GoalStatus.STATUS_ABORTED), canceled=n(GoalStatus.STATUS_CANCELED), frontier_pts=self.nfront)
         self.series.append(row); self.get_logger().info(str(row))
         quiet = self.t_front is not None and self.now() - self.t_front > 90 and t > 120      # scanner publishes only while frontiers exist
-        if t > self.timeout or row["coverage"] >= 0.99 or quiet: self.finish("timeout" if t > self.timeout else "coverage" if row["coverage"] >= 0.99 else "no frontiers for 90 s")
+        if t > self.timeout or row["coverage_strict"] >= 0.985 or quiet: self.finish("timeout" if t > self.timeout else "coverage" if row["coverage_strict"] >= 0.985 else "no frontiers for 90 s")
 
     def finish(self, why):
         mp = self.map; json.dump(dict(stop=why, series=self.series), open(self.out + ".json", "w"), indent=1)

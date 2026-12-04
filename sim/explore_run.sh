@@ -8,7 +8,8 @@ PKG=${EXPLORER_PKG:-$PWD/../ros2_ws/src/explorer_pkg}   # EXPLORER_PKG=$PWD/expl
 (setsid ./ros_run.sh ros2 launch launch/nav2_sim.launch.py > "$OUT.nav2.log" 2>&1 &); sleep 45
 (setsid ./ros_run.sh env PYTHONPATH=$PKG python -c "from explorer_pkg.frontier_scanner import main; main()" --ros-args --params-file ${EXPLORER_PARAMS:-config/explorer_sim.yaml} -p use_sim_time:=true > "$OUT.scanner.log" 2>&1 &)
 (setsid ./ros_run.sh env PYTHONPATH=$PKG python -c "from explorer_pkg.goal_manager import main; main()" --ros-args --params-file ${EXPLORER_PARAMS:-config/explorer_sim.yaml} -p use_sim_time:=true > "$OUT.gm.log" 2>&1 &)
+[ -n "$RECORD" ] && (setsid ./ros_run.sh python3 ros/nodes/record_run.py "$OUT.rec.npz" ${REC_ARGS} > "$OUT.rec.log" 2>&1 &)
 ./ros_run.sh python3 ros/nodes/explore_eval.py "$OUT" "$MAZE" $SR $SC $TMO > "$OUT.eval.log" 2>&1
-pkill -f "ros2 launch"; pkill -f go2_sim_node; pkill -f fastlio_mapping; pkill -f map_projector_rt; pkill -f slam_tf_bridge; pkill -f "frontier_scanner|goal_manager"
+pkill -f record_run; sleep 4; pkill -f "ros2 launch"; pkill -f go2_sim_node; pkill -f fastlio_mapping; pkill -f map_projector_rt; pkill -f slam_tf_bridge; pkill -f "frontier_scanner|goal_manager"
 pkill -f "controller_server|planner_server|bt_navigator|behavior_server|velocity_smoother|waypoint_follower|lifecycle_manager|smoother_server"
 echo done > "$OUT.DONE"

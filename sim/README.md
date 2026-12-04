@@ -197,3 +197,23 @@ What I found in the nodes (they are not modified; the patched copy is `sim/explo
 * Map resolution matters in 1 m corridors: walls 0.1 m "fat" per side leave ~0.36 m for the robot centre; at 0.05 m ~0.46 m (run 5 vs 4).
 * `goal_manager` reads `thresh_front` but the yaml has `tresh_front` (typo, default 10 is used).
 * Performance is fine: the scanner cycle takes 15-26 ms on 400x400 and ~60 ms on 800x800 cells (pure Python); the per-cell `np.array(costmap)` I expected to be slow only runs for the few frontier cells.
+
+### Video of an exploration run (`record_run.py`, `check_recording.py`, `render_video.py`)
+
+`RECORD=1 REC_ARGS="2.0 0.1" sim/explore_run.sh ...` starts `ros/nodes/record_run.py` next to the run: every 2 s of simulated time it stores the cropped 2D map, the SLAM pose and the frontier points,
+and continuously the 3D map = `/cloud_registered` voxelised at 10 cm with the time each voxel was first seen. Then:
+```bash
+sim/.venv/bin/python sim/check_recording.py REC.npz sim/mazes/ring.txt 3.0 -16.25   # sanity checks (below) -- run this BEFORE rendering
+sim/.venv/bin/python sim/trim_recording.py REC.npz TMAX OUT.npz                    # optional: cut the recording
+sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --fps 30                  # frames + exploration.mp4 (left: 3D map, orbiting camera, ceiling hidden; right: 2D map, robot, path, frontiers)
+```
+`media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (5.0 s, 800x400, 75 frames, ~290x) come from the recording in `results/exploration_recording.npz`
+(ring maze, patched `goal_manager` + local radius 0.17, 724 s of simulated time, 102 m, 21 of 25 goals reached; strict coverage 98.1 % at the cut, 32 frontier cells left).
+
+Checks on the recording: regular 2 s sampling; no pose jumps; 2D known area and 3D voxel count grow monotonically; voxel first-seen times inside the run; robot inside the 2D window; 3D z range
+(0.5-99.5 % of voxels within -1.0..2.6 m); and the wall-height 3D points against the true maze after the best rigid transform: 88 % within 30 cm of a true wall surface (median 10 cm, 90th percentile 30 cm; at 10 cm voxels and
+with the SLAM yaw wobbling in turns, walls are ~+-10-20 cm thick in the 3D view).
+
+What the checks caught: the same run continued to 903 s and **degraded after ~750 s** (voxels first seen 750-905 s: median 20 cm, only 62 % within 30 cm, z range -2.0..3.0 m, estimated z jumping from -0.23 to +0.26 m) while the robot was doing recovery behaviours after aborted goals;
+it was cut at 725 s, when the map was already complete. An earlier recording stopped at the old 99 % criterion left the bottom corridor half explored, so `explore_eval.py` now stops at **strict** coverage >= 98.5 %
+(the table above used the 0.1 m-tolerance 99 % criterion, rows 6-8 a 0.3 m tolerance in the first runs). With the video runs the final recipe (rows 8) has 5 runs: 4 reached >= 96 % strict coverage, 1 got stuck at 43 % (`results/explore_ring_patched_manager_lrad017_run4_stuck.json`).
