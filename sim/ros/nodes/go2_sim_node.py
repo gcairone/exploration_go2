@@ -45,7 +45,7 @@ class Go2SimNode(Node):
         super().__init__("go2_sim")
         P = self.declare_parameter
         maze = P("maze", str(SIM.parent / "share/maze_creator/maze.txt")).value
-        r, c = int(P("start_row", 7).value), int(P("start_col", 6).value)
+        r, c = float(P("start_row", 7.5).value), float(P("start_col", 6).value)   # fractional = between cell centres
         yaw = float(P("start_yaw", 0.0).value)
         wall_h = float(P("wall_height", 2.4).value); ceiling = bool(P("ceiling", True).value)
         self.rtf = float(P("rtf", 1.0).value); self.cmd_timeout = float(P("cmd_timeout", 0.5).value)

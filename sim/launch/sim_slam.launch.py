@@ -18,7 +18,7 @@ def generate_launch_description():
     proj = LaunchConfiguration("projector")
     return LaunchDescription([
         DeclareLaunchArgument("rtf", default_value="1.0"), DeclareLaunchArgument("projector", default_value="ref"),
-        DeclareLaunchArgument("start_row", default_value="7"), DeclareLaunchArgument("start_col", default_value="6"),
+        DeclareLaunchArgument("start_row", default_value="7.5"), DeclareLaunchArgument("start_col", default_value="6"),
         DeclareLaunchArgument("start_yaw", default_value="0.0"),
         ExecuteProcess(cmd=["python", os.path.join(SIM, "ros/nodes/go2_sim_node.py"), "--ros-args",
                             "-p", ["rtf:=", LaunchConfiguration("rtf")], "-p", ["start_row:=", LaunchConfiguration("start_row")],

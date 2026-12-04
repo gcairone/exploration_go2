@@ -76,3 +76,52 @@ Teleoperated 75 s route in the maze (16 m, with a 2.4 m excursion up a side corr
 | walls 2.4 m + ceiling | **0.060 m** | 0.21 m | -0.18 m | final drift 0.2 cm; map in `media/slam_run2.png` |
 
 The Mid-360 on a quadruped needs a ceiling (or visible floor) for z: expect the same on the real robot in open-top or very large spaces.
+
+## 3D SLAM map -> 2D navigable map (`ros/nodes/map_projector_rt.py`, `launch/...projector:=ref|rt`)
+
+Nav2 uses `/projected_map` as its only obstacle source (static layer, global and local costmap). Two projectors were compared on the same
+FAST-LIO run (maze, ceiling, 75 s teleop; scored against the true maze with `analyze_map.py`):
+
+| Projector | known cells near path | traversable cells mapped free | occupied precision | false obstacles in free space |
+|---|---|---|---|---|
+| `explorer_pkg/map_projector_bayesian.cpp`, sparse `/cloud_registered` (FAST-LIO default) | 494 | 1.1 % | - | - |
+| same, `dense_publish_en: true` | | **20.6 %** (79.4 % unknown) | 85 % | 0 |
+| `map_projector_rt.py` (ray traced, log-odds) | | **100 %** | **95.2 %** (72 % of wall boundary recovered) | 0.0 % |
+
+Why the original projector leaves most space unknown with the Mid-360: free space is inferred only from points below `z_min` (floor hits), without
+ray tracing; the level Mid-360 (0.4 m high, scan from +52 deg to -7 deg) sees the floor only beyond ~3.3 m, and FAST-LIO publishes only ~200 points per
+scan on `/cloud_registered` unless `dense_publish_en: true`. With `allow_unknown: false` (Navfn) that gives no path. `map_projector_rt.py` casts a ray from the
+sensor through every point (floor point = free up to it, obstacle-band point = occupied at its end) and takes the ground height from the low-passed
+sensor z, so it does not depend on seeing the floor. Images: `media/rt_views.png` (cloud + map, ray traced), `media/ref_dense_views.png`, `media/map_ref_dense.png`.
+The unmodified user projector can be built for comparison with `ros/map_projector_ref` (the explorer_pkg `package.xml` exports `ament_python`, so colcon
+does not build its C++ node by itself).
+
+## Nav2 on the simulated robot (`launch/nav2_sim.launch.py`, `nav_eval.sh`)
+
+```bash
+sim/ros_run.sh ros2 launch sim/launch/sim_slam.launch.py projector:=rt   # robot + SLAM + 2D map
+sim/ros_run.sh ros2 launch sim/launch/nav2_sim.launch.py                 # Nav2 (DWB + Navfn A*, velocity smoother -> /cmd_vel)
+sim/ros_run.sh python sim/ros/nodes/nav_goals_test.py out.json           # goals in maze coordinates; GT used only for scoring
+sim/nav_eval.sh radius out_dir 12        # whole evaluation: mapping lap + 12 random valid goals + invalid goals
+```
+TF: `map -> odom` identity (FAST-LIO has no loop closure), `odom -> base_link` from `/Odometry` (`slam_tf_bridge.py`). Params are generated from Humble's
+defaults by `config/make_nav2_params.py [radius|footprint]`; defaults follow `share/nav2_params_robot.yaml`
+(robot_radius 0.22, inflation 0.35, cost scaling 3.0; DWB 0.25 m/s, 0.8 rad/s; goal tolerance 0.15 m).
+
+| Costmap model | valid goals reached (12) | final error | closest approach to a wall | invalid goals (inside wall, outside maze, beyond map) |
+|---|---|---|---|---|
+| circle r = 0.22 m, inflation 0.35 (**default**) | **12 / 12** | 0.055 - 0.155 m | 0.285 m | 3 / 3 aborted cleanly, no hang, no contact (>= 0.35 m) |
+| Go2 rectangle 0.70 x 0.32 m, inflation 0.45 | 9 / 12 | up to 0.24 m | 0.169 m | 3 / 3 aborted |
+
+(`results/nav_eval_*.json`; image of the costmaps after the run: `media/costmaps_nav_ok.png`.)
+
+What broke on the way (and what it means for the real robot):
+* **A bug of mine:** two `map -> *` static transforms sent in two `sendTransform` calls: with rclpy Humble a late subscriber to the latched `/tf_static` only gets the last one, so Nav2 saw `map` and `base_link` as unconnected trees. Now sent in one list.
+* **Margins in the 1 m corridors are thin.** With robot_radius 0.25 / inflation 0.40 / scaling 4.0 the first goals were reached, but after turning around in place at the corridor end
+  the quadruped had drifted 0.2 m sideways, ended inside the inscribed zone, and from there Navfn fails ("Failed to create a plan from potential when a legal potential was found")
+  and DWB reports "Trajectory Hits Obstacle" for all 419 samples: the robot stays stuck, the recovery behaviours cannot free it (`media/costmaps_stuck_B.png` shows the same state for the
+  rectangular footprint). With 0.22 / 0.35 it never happened in 12 goals; the margin is ~3 cm, so on the real robot keep corridors > 1 m or the radius at 0.22.
+* **Rectangle footprint is worse than a circle here:** Navfn checks only the centre-point cost while DWB checks the whole footprint, so the global plan can go through gaps the local planner then refuses.
+* `Navfn tolerance: 0.3` makes a goal inside or against a wall end up beside the wall (in the high-cost zone) instead of being rejected; the exploration goal manager should
+  therefore pick goals with some clearance (frontiers next to unknown space are fine).
+* The simulation, FAST-LIO and Nav2 share 4 cores here (load ~4.5): planner/controller log "missed rate" warnings; this is a property of the container, not of the stack.

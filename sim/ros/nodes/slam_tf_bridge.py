@@ -37,8 +37,10 @@ class Bridge(Node):
         self.buf = Buffer(); self.listener = TransformListener(self.buf, self)
         self.tfb = TransformBroadcaster(self); self.stat = StaticTransformBroadcaster(self)
         self.T_livox_base = None; self.prev = None; self.vel = np.zeros(3)
+        statics = []   # one call: with latched /tf_static a late joiner only gets the last message (rclpy Humble does not merge calls)
         for parent, child in (("map", "odom"), ("map", "camera_init")):
-            t = TransformStamped(); t.header.frame_id = parent; t.child_frame_id = child; t.transform.rotation.w = 1.0; self.stat.sendTransform(t)
+            t = TransformStamped(); t.header.frame_id = parent; t.child_frame_id = child; t.transform.rotation.w = 1.0; statics.append(t)
+        self.stat.sendTransform(statics)
         self.pub = self.create_publisher(Odometry, "/odom", 20)
         self.create_subscription(Odometry, "/Odometry", self.on_odom, 50)
 

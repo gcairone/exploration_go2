@@ -1,0 +1,185 @@
+{
+ "goals": [
+  {
+   "name": "valid #1",
+   "goal": [
+    2.0805512690950976,
+    -1.1251280566292232
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 21.9,
+   "final_err_m": 0.122,
+   "min_wall_clearance_m": 0.411
+  },
+  {
+   "name": "valid #2",
+   "goal": [
+    2.748888603195518,
+    -3.6772373807360577
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 26.3,
+   "final_err_m": 0.104,
+   "min_wall_clearance_m": 0.327
+  },
+  {
+   "name": "valid #3",
+   "goal": [
+    3.666844679902502,
+    -1.1709358540650379
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 14.1,
+   "final_err_m": 0.103,
+   "min_wall_clearance_m": 0.434
+  },
+  {
+   "name": "valid #4",
+   "goal": [
+    0.6366877274093283,
+    -1.6988201403564376
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 31.5,
+   "final_err_m": 0.116,
+   "min_wall_clearance_m": 0.328
+  },
+  {
+   "name": "valid #5",
+   "goal": [
+    1.3331492007088817,
+    -3.8819447922823005
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 23.8,
+   "final_err_m": 0.155,
+   "min_wall_clearance_m": 0.342
+  },
+  {
+   "name": "valid #6",
+   "goal": [
+    4.95093087935941,
+    -0.781505323975336
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 23.9,
+   "final_err_m": 0.13,
+   "min_wall_clearance_m": 0.337
+  },
+  {
+   "name": "valid #7",
+   "goal": [
+    5.131465655859337,
+    -2.5514040629127948
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 10.8,
+   "final_err_m": 0.088,
+   "min_wall_clearance_m": 0.405
+  },
+  {
+   "name": "valid #8",
+   "goal": [
+    5.2630785460226415,
+    -0.9753812147287877
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 10.0,
+   "final_err_m": 0.084,
+   "min_wall_clearance_m": 0.33
+  },
+  {
+   "name": "valid #9",
+   "goal": [
+    3.865919054810826,
+    -3.2423461577516077
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 26.4,
+   "final_err_m": 0.141,
+   "min_wall_clearance_m": 0.285
+  },
+  {
+   "name": "valid #10",
+   "goal": [
+    0.6386767818821486,
+    -0.9805975277651324
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 33.1,
+   "final_err_m": 0.055,
+   "min_wall_clearance_m": 0.337
+  },
+  {
+   "name": "valid #11",
+   "goal": [
+    4.033219990499803,
+    -3.50356967511995
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 39.5,
+   "final_err_m": 0.121,
+   "min_wall_clearance_m": 0.339
+  },
+  {
+   "name": "valid #12",
+   "goal": [
+    2.6286244433979933,
+    -0.8174500279954229
+   ],
+   "accepted": true,
+   "status": "SUCCEEDED",
+   "secs": 21.2,
+   "final_err_m": 0.126,
+   "min_wall_clearance_m": 0.307
+  },
+  {
+   "name": "INVALID: inside a wall",
+   "goal": [
+    3.25,
+    -2.0
+   ],
+   "accepted": true,
+   "status": "ABORTED",
+   "secs": 30.3,
+   "final_err_m": 1.182,
+   "min_wall_clearance_m": 0.382
+  },
+  {
+   "name": "INVALID: outside the maze",
+   "goal": [
+    9.0,
+    -3.75
+   ],
+   "accepted": true,
+   "status": "ABORTED",
+   "secs": 35.0,
+   "final_err_m": 7.012,
+   "min_wall_clearance_m": 0.365
+  },
+  {
+   "name": "INVALID: far unknown (beyond map)",
+   "goal": [
+    8.0,
+    2.0
+   ],
+   "accepted": true,
+   "status": "ABORTED",
+   "secs": 36.0,
+   "final_err_m": 5.701,
+   "min_wall_clearance_m": 0.353
+  }
+ ],
+ "planner": []
+}
