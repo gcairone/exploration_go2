@@ -10,7 +10,7 @@ post-processing, IMU model. Outside (ROS2 interface, what the robot exposes):
   pub  /tf_static             base_link -> livox_frame   (mount pose)
   pub  /ground_truth/odom     nav_msgs/Odometry          world -> livox_frame, ONLY for evaluation
 Parameters: maze, start_row, start_col, start_yaw, rtf (1.0 = real time, 0 = as fast as possible), cmd_timeout,
-            lidar_pos [x,y,z], lidar_rpy [r,p,y]
+            lidar_pos [x,y,z], lidar_rpy [r,p,y], wall_height (m, 2.4), ceiling (true)
 """
 import pathlib, struct, sys, threading, time
 import numpy as np
@@ -47,10 +47,11 @@ class Go2SimNode(Node):
         maze = P("maze", str(SIM.parent / "share/maze_creator/maze.txt")).value
         r, c = int(P("start_row", 7).value), int(P("start_col", 6).value)
         yaw = float(P("start_yaw", 0.0).value)
+        wall_h = float(P("wall_height", 2.4).value); ceiling = bool(P("ceiling", True).value)
         self.rtf = float(P("rtf", 1.0).value); self.cmd_timeout = float(P("cmd_timeout", 0.5).value)
         lcfg = LidarCfg(pos=tuple(P("lidar_pos", [0.0, 0.0, 0.10]).value), rpy=tuple(P("lidar_rpy", [0.0, 0.0, 0.0]).value))
         rows = read_maze(maze); x, y = cell_xy(r, c)
-        self.sim = Go2Sim(world_edit=compose(maze_edit(rows), add_imu_site(cfg=lcfg)), start=(x, y, yaw))
+        self.sim = Go2Sim(world_edit=compose(maze_edit(rows, wall_h, ceiling), add_imu_site(cfg=lcfg)), start=(x, y, yaw))
         self.rig = SensorRig(self.sim, lcfg)
         self.sim.advance(1.5)                      # let the robot settle before sensors start
         self.rig.next_tick = self.sim.data.time + self.rig.tick; self.rig._buf = []; self.rig._poses = []; self.rig._t0 = None
