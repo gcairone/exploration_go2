@@ -10,3 +10,4 @@ __pycache__/
 sim/third_party/
 sim/policies/
 sim/.cache/
+sim/ros_ws/

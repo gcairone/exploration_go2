@@ -44,3 +44,11 @@ Tracking fidelity is secondary: the ramp/limits trade tracking accuracy for not 
   gyro rms 1 rad/s; outer wall face reconstructed at 5.744 m vs 5.750 m true (sigma 3.3 cm); ~16.7k pts/scan (rest: no hit, open sky);
   ~1 s of simulation per 0.9 s wall (lidar + robot, one core).
 - Not modelled: mixed pixels at depth edges, multi-return, material reflectivity, rain/dust, lidar-IMU time offset.
+
+## ROS2 + FAST-LIO (`setup_ros.sh`, `ros_run.sh`)
+
+ROS2 **Humble** from RoboStack (conda, ~5 GB in `/opt/mm`), with Nav2, PCL, rviz2, colcon. Foxy is not installable here
+(Ubuntu 24.04; RoboStack has no Foxy). FAST-LIO has no prebuilt package anywhere, so `Ericsii/FAST_LIO_ROS2` is cloned at a
+pinned commit and compiled with colcon (~1 min). It needs the `livox_ros_driver2` message type: `ros/livox_ros_driver2` is a
+message-only stand-in (MIT, same CustomMsg/CustomPoint as Livox's driver) so no SDK or hardware is needed. Run `ros_run.sh <cmd>`.
+Cloud environment note: the session is on the `exploration_go2` environment (allows packages.ros.org); the conda route works without it.
