@@ -52,3 +52,27 @@ ROS2 **Humble** from RoboStack (conda, ~5 GB in `/opt/mm`), with Nav2, PCL, rviz
 pinned commit and compiled with colcon (~1 min). It needs the `livox_ros_driver2` message type: `ros/livox_ros_driver2` is a
 message-only stand-in (MIT, same CustomMsg/CustomPoint as Livox's driver) so no SDK or hardware is needed. Run `ros_run.sh <cmd>`.
 Cloud environment note: the session is on the `exploration_go2` environment (allows packages.ros.org); the conda route works without it.
+
+## Full simulated pipeline: one node + FAST-LIO (`launch/sim_slam.launch.py`)
+
+```bash
+sim/setup_third_party.sh && sim/setup_ros.sh                       # once
+sim/ros_run.sh ros2 launch sim/launch/sim_slam.launch.py rtf:=1.0  # simulator node + FAST-LIO (sim time)
+sim/ros_run.sh ros2 run teleop_twist_keyboard teleop_twist_keyboard   # drive it (needs a TTY), or publish /cmd_vel
+sim/ros_run.sh python sim/ros/nodes/teleop_eval.py out.npz maze_loop  # scripted operator + recording
+sim/.venv/bin/python sim/analyze_slam.py out.npz out.png           # ATE + map
+```
+`ros/nodes/go2_sim_node.py` behaves like the physical robot (physics + gait/MPC/WBC torque control + Mid-360/IMU models in ONE node):
+sub `/cmd_vel`; pub `/livox/lidar` (CustomMsg, 10 Hz, written as raw CDR: 0.7 ms vs 190 ms for the object API), `/livox/imu` (200 Hz, in g like
+the Livox driver), `/clock`, `/tf_static` (base_link -> livox_frame), `/ground_truth/odom` (evaluation only). Python is enough:
+~1.2x real time on one core, so `rtf:=1.0` paces to wall clock; `rtf:=0` runs free. FAST-LIO config: `config/fastlio_mid360_sim.yaml`
+(IMU and lidar share the sensor frame, so zero extrinsic; blind 0.2 m).
+
+Teleoperated 75 s route in the maze (16 m, with a 2.4 m excursion up a side corridor), FAST-LIO vs ground truth:
+
+| World | ATE rmse | max | z drift | note |
+|---|---|---|---|---|
+| walls only, no ceiling | 1.75 m | 3.85 m | -4.5 m | **diverged**: floor is seen only beyond 3.3 m, so z is unobservable (xy and attitude were fine) |
+| walls 2.4 m + ceiling | **0.060 m** | 0.21 m | -0.18 m | final drift 0.2 cm; map in `media/slam_run2.png` |
+
+The Mid-360 on a quadruped needs a ceiling (or visible floor) for z: expect the same on the real robot in open-top or very large spaces.
