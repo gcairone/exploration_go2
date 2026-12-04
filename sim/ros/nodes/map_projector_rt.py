@@ -26,7 +26,7 @@ class Projector(Node):
         self.omin = float(P("obstacle_min", 0.15).value); self.omax = float(P("obstacle_max", 0.9).value)   # above ground
         self.max_range = float(P("max_range", 12.0).value)
         self.l_occ, self.l_free = float(P("l_occ", 0.85).value), float(P("l_free", -0.4).value)
-        self.lclamp = float(P("clamp", 4.0).value); self.t_occ, self.t_free = float(P("thr_occ", 0.6).value), float(P("thr_free", -0.4).value)
+        self.lclamp = float(P("clamp", 4.0).value); self.occ_keep = float(P("occupied_free_scale", 0.25).value); self.t_occ, self.t_free = float(P("thr_occ", 0.6).value), float(P("thr_free", -0.4).value)
         self.W, self.H = int(round(w / self.res)), int(round(h / self.res)); self.ox, self.oy = -w / 2, -h / 2
         self.L = np.zeros((self.H, self.W), np.float32); self.seen = np.zeros((self.H, self.W), bool)
         self.pose = None; self.zlp = None
@@ -70,7 +70,9 @@ class Projector(Node):
         free = free[(free[:, 0] >= 0) & (free[:, 0] < self.W) & (free[:, 1] >= 0) & (free[:, 1] < self.H)]
         hit_set = set(map(tuple, hits)); free = np.array([c for c in map(tuple, free) if c not in hit_set]) if len(hit_set) else free
         if len(free):
-            self.L[free[:, 1], free[:, 0]] = np.maximum(self.L[free[:, 1], free[:, 0]] + self.l_free, -self.lclamp); self.seen[free[:, 1], free[:, 0]] = True
+            Lf = self.L[free[:, 1], free[:, 0]]                                # hysteresis: a cell already mapped as occupied loses evidence
+            dec = np.where(Lf > self.t_occ, self.l_free * self.occ_keep, self.l_free)  # 4x slower (SLAM yaw noise makes rays from one side cross thin walls seen from the other)
+            self.L[free[:, 1], free[:, 0]] = np.maximum(Lf + dec, -self.lclamp); self.seen[free[:, 1], free[:, 0]] = True
         hh = hits[(hits[:, 0] >= 0) & (hits[:, 0] < self.W) & (hits[:, 1] >= 0) & (hits[:, 1] < self.H)]
         self.L[hh[:, 1], hh[:, 0]] = np.minimum(self.L[hh[:, 1], hh[:, 0]] + self.l_occ, self.lclamp); self.seen[hh[:, 1], hh[:, 0]] = True
 
