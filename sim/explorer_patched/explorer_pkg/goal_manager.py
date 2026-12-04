@@ -54,8 +54,11 @@ class GoalManager(Node):
         self.index = 0
         self.failed = []          # (x, y, t) of goals that were rejected/aborted
         self.cur_xy = None
-        self.declare_parameter('blacklist_radius', 0.6)
-        self.declare_parameter('blacklist_ttl', 120.0)
+        self.declare_parameter('blacklist_radius', 1.0)
+        self.declare_parameter('blacklist_ttl', 300.0)
+        self.declare_parameter('stall_timeout', 25.0)     # cancel + blacklist a goal when the robot has not moved 0.3 m for this long
+        self.stall_timeout = self.get_parameter('stall_timeout').value; self.stalled = False; self.prog = None
+        self.create_timer(2.0, self.watchdog)
         self.blacklist_radius = self.get_parameter('blacklist_radius').value
         self.blacklist_ttl = self.get_parameter('blacklist_ttl').value
         self.current_goal_handle = None
@@ -257,7 +260,7 @@ class GoalManager(Node):
             return
         
         self.current_goal_handle = goal_handle
-        self.current_score = score
+        self.current_score = score; self.prog = None; self.stalled = False
         self.transition_to(State.NAVIGATING)
         
         self.get_logger().info('Goal accettato, in esecuzione...')
@@ -284,6 +287,9 @@ class GoalManager(Node):
             self.handle_goal_completion(True)
         elif status == GoalStatus.STATUS_ABORTED:
             self.get_logger().warn('Goal abortito')
+            self.handle_goal_completion(False)
+        elif status == GoalStatus.STATUS_CANCELED and self.stalled:
+            self.stalled = False; self.prog = None
             self.handle_goal_completion(False)
         elif status == GoalStatus.STATUS_CANCELED:
             self.get_logger().info('Goal cancellato (preemption dinamica)')
@@ -359,8 +365,17 @@ class GoalManager(Node):
         raise SystemExit
     
     def feedback_callback(self, feedback_msg):
-        """Callback per il feedback del goal (opzionale)."""
-        pass
+        """Progress of the robot (for the stall watchdog)."""
+        p = feedback_msg.feedback.current_pose.pose.position; now = time.time()
+        if self.prog is None or math.hypot(p.x - self.prog[0], p.y - self.prog[1]) > 0.3: self.prog = (p.x, p.y, now)
+
+    def watchdog(self):
+        """Nav2 needs minutes of recoveries before it aborts a goal the robot cannot reach (e.g. one wedged against furniture):
+        cancel it after `stall_timeout` s without 0.3 m of progress and treat it as failed (blacklisted)."""
+        if self.state != State.NAVIGATING or self.current_goal_handle is None or self.prog is None or self.stalled: return
+        if time.time() - self.prog[2] > self.stall_timeout:
+            self.get_logger().warn(f'Nessun progresso da {self.stall_timeout:.0f} s: cancello il goal e lo metto in blacklist')
+            self.stalled = True; self.current_goal_handle.cancel_goal_async()
 
 
 def main(args=None):

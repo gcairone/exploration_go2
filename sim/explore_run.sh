@@ -4,7 +4,7 @@
 # sim + FAST-LIO + ray-traced projector + Nav2 + explorer nodes (run from the source tree, params: config/explorer_sim.yaml) + passive evaluator.
 cd "$(dirname "$0")"; MAZE=$1; SR=$2; SC=$3; SZ=$4; TMO=$5; OUT=$6; mkdir -p "$(dirname "$OUT")"
 PKG=${EXPLORER_PKG:-$PWD/../ros2_ws/src/explorer_pkg}   # EXPLORER_PKG=$PWD/explorer_patched uses the patched goal_manager
-(setsid ./ros_run.sh ros2 launch launch/sim_slam.launch.py rtf:=1.0 projector:=rt maze:=$MAZE start_row:=$SR start_col:=$SC map_size:=$SZ map_res:=${MAP_RES:-0.1} > "$OUT.sim.log" 2>&1 &); sleep 6
+(setsid ./ros_run.sh ros2 launch launch/sim_slam.launch.py rtf:=${RTF:-1.0} projector:=rt maze:=$MAZE start_row:=$SR start_col:=$SC map_size:=$SZ map_res:=${MAP_RES:-0.1} > "$OUT.sim.log" 2>&1 &); sleep 6
 (setsid ./ros_run.sh ros2 launch launch/nav2_sim.launch.py > "$OUT.nav2.log" 2>&1 &); sleep 45
 (setsid ./ros_run.sh env PYTHONPATH=$PKG python -c "from explorer_pkg.frontier_scanner import main; main()" --ros-args --params-file ${EXPLORER_PARAMS:-config/explorer_sim.yaml} -p use_sim_time:=true > "$OUT.scanner.log" 2>&1 &)
 (setsid ./ros_run.sh env PYTHONPATH=$PKG python -c "from explorer_pkg.goal_manager import main; main()" --ros-args --params-file ${EXPLORER_PARAMS:-config/explorer_sim.yaml} -p use_sim_time:=true > "$OUT.gm.log" 2>&1 &)
