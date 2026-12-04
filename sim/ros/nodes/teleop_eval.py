@@ -9,6 +9,8 @@ from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
+from nav_msgs.msg import OccupancyGrid
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 
 ROUTES = {   # world coordinates of the default maze (share/maze_creator/maze.txt)
     "maze_loop": [(3.75, -3.75), (3.75, -1.2), (3.75, -3.75), (5.2, -3.75), (0.8, -3.75), (3.0, -3.75)],
@@ -30,6 +32,8 @@ class Teleop(Node):
         self.create_subscription(Odometry, "/ground_truth/odom", self.on_gt, 20)
         self.create_subscription(Odometry, "/Odometry", self.on_est, 50)
         self.create_subscription(PointCloud2, "/cloud_registered", self.on_cloud, 5)
+        self.grid = None
+        self.create_subscription(OccupancyGrid, '/projected_map', self.on_grid, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE))
         self.ncloud = 0; self.done_t = None; self.finished = False
         self.create_timer(0.1, self.tick)
         self.last = None
@@ -38,6 +42,8 @@ class Teleop(Node):
     def rec(m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
         return [m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, p.x, p.y, p.z, q.w, q.x, q.y, q.z]
+
+    def on_grid(self, m): self.grid = m
 
     def on_gt(self, m): self.gt.append(self.rec(m)); self.last = self.gt[-1]
     def on_est(self, m): self.est.append(self.rec(m))
@@ -66,7 +72,8 @@ class Teleop(Node):
     def finish(self):
         self.finished = True
         np.savez_compressed(self.out, gt=np.array(self.gt), est=np.array(self.est),
-                            cloud=np.concatenate(self.cloud) if self.cloud else np.zeros((0, 3), np.int32))
+                            cloud=np.concatenate(self.cloud) if self.cloud else np.zeros((0, 3), np.int32),
+                            **({} if self.grid is None else dict(grid=np.array(self.grid.data, np.int8), grid_info=np.array([self.grid.info.resolution, self.grid.info.width, self.grid.info.height, self.grid.info.origin.position.x, self.grid.info.origin.position.y]))))
         self.get_logger().info(f"saved {self.out}: gt {len(self.gt)}, est {len(self.est)}, cloud chunks {len(self.cloud)}")
         raise SystemExit
 
