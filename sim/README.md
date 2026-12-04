@@ -125,3 +125,33 @@ What broke on the way (and what it means for the real robot):
 * `Navfn tolerance: 0.3` makes a goal inside or against a wall end up beside the wall (in the high-cost zone) instead of being rejected; the exploration goal manager should
   therefore pick goals with some clearance (frontiers next to unknown space are fine).
 * The simulation, FAST-LIO and Nav2 share 4 cores here (load ~4.5): planner/controller log "missed rate" warnings; this is a property of the container, not of the stack.
+
+## Large loops: drift and map consistency (`mazes/ring.txt`, `make_ring_maze.py`, `analyze_loop.py`)
+
+26 x 18 m maze, 2 m wide corridors: an outer rectangular ring plus a middle corridor (two loops), with 1-cell pillars on alternating sides so the
+lidar is not left with featureless straight corridors; ceiling as before. Start in the bottom corridor. Walls are merged into 38 boxes
+(`world.merge_walls`), so the lidar ray casting still runs in real time. FAST-LIO has **no loop closure**: what is measured is how far its own persistent map
+lets the estimate drift when the robot comes back to a known place.
+
+```bash
+python sim/make_ring_maze.py                                   # writes mazes/ring.txt + routes
+sim/ros_run.sh ros2 launch sim/launch/sim_slam.launch.py projector:=rt maze:=$PWD/sim/mazes/ring.txt start_row:=32.5 start_col:=6 map_size:=60
+sim/ros_run.sh python sim/ros/nodes/teleop_eval.py run.npz sim/mazes/ring_route.json     # scripted operator, 2 outer laps + lower loop
+sim/ros_run.sh python sim/ros/nodes/nav_laps.py run.npz sim/mazes/ring_route_nav.json 5  # same with Nav2 goals every <= 5 m (Nav2 running)
+sim/ros_run.sh python3 sim/analyze_loop.py run.npz sim/mazes/ring_route.json out.png     # drift at each return to the start area
+sim/.venv/bin/python sim/analyze_map.py run.npz out.png sim/mazes/ring.txt 3.0 -16.25 --align
+```
+(`map_size` matters: the projector grid is centred on the SLAM start frame, the default 40 m cut off the east part of this maze.)
+
+| Run | distance | closures (error vs ground truth, no alignment) | max z error | max yaw error | map precision (as built / best rigid shift) | false obstacles |
+|---|---|---|---|---|---|---|
+| scripted operator, 2 outer laps + lower loop (`media/ring_drift.png`) | 216 m | 0.28 m @ 77 m, 0.19 m @ 154 m, 0.07 m @ 216 m | 0.52 m | 5.2 deg | 65.7 % (grid clipped at x = 23 m) | 13.0 % |
+| **Nav2**, 1 outer lap + lower loop, 32 goals, 0 failed (`media/ring_nav_drift.png`, `media/ring_nav_map.png`) | 138 m | 0.28 m @ 77 m, 0.10 m @ 138 m | 0.30 m | 7.2 deg | 67.6 % / **99.9 %** (shift dx -0.15, dy +0.20 m) | 12.7 % / **0.0 %** |
+
+* **No cumulative drift:** the position error rises to ~0.3 m in the first 15-20 m of the first straight corridor and then stays flat; every return to the known start area *reduces* it
+  (the persistent ikd-tree map acts as an implicit relocalisation). So the map is rigidly offset from the true frame by ~0.25 m, not bent: after the best rigid shift 99.9 % of the occupied cells are within 15 cm of a true wall,
+  no doubled walls, 82 % of the wall boundary recovered. Nav2 does not care about the offset (the frame is self-consistent).
+* The raw "precision" in the table is low only because of that offset (and, for the first run, the clipped grid): use `--align` to judge consistency.
+* Nav2 needs intermediate goals: with `allow_unknown: false` a goal beyond the mapped area (projector range 12 m) cannot be planned, so route segments are cut every <= 5 m (`nav_laps.py`).
+* Caveat: this is a simulated IMU with ICM-40609-class noise and no calibration error; the real robot will drift more (extrinsics, time offset, walking vibrations). A 138-216 m route with 3 closures is
+  not yet a case where a loop closure module is needed; it would be for longer routes or poorer geometry (long featureless corridors).

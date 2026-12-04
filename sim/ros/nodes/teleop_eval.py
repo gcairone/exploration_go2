@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Scripted 'human' teleoperation on /cmd_vel (steers by the ground-truth pose, like an operator looking at the robot)
 while recording ground truth, FAST-LIO /Odometry and /cloud_registered to an .npz for evaluation.
-usage: teleop_eval.py OUT.npz [route=maze_loop|corridor]"""
-import sys, time
+usage: teleop_eval.py OUT.npz [route=maze_loop|corridor|path/to/route.json]   (json: {"waypoints": [[x, y], ...]} in world coordinates)"""
+import sys, time, json
 import numpy as np
 import rclpy
 from rclpy.node import Node
@@ -26,7 +26,8 @@ def yaw_of(q):  # q = (w, x, y, z)
 class Teleop(Node):
     def __init__(self, out, route):
         super().__init__("teleop_eval", parameter_overrides=[rclpy.parameter.Parameter("use_sim_time", value=True)])
-        self.out, self.wps, self.i = out, ROUTES[route], 0
+        self.out, self.i = out, 0
+        self.wps = [tuple(w) for w in json.load(open(route))["waypoints"]] if route.endswith(".json") else ROUTES[route]; self.wp_t = []
         self.pub = self.create_publisher(Twist, "/cmd_vel", 10)
         self.gt, self.est, self.cloud = [], [], []
         self.create_subscription(Odometry, "/ground_truth/odom", self.on_gt, 20)
@@ -60,7 +61,7 @@ class Teleop(Node):
             t, x, y, _, *q = self.last; yaw = yaw_of(q)
             dx, dy = self.wps[self.i][0] - x, self.wps[self.i][1] - y; dist = np.hypot(dx, dy)
             err = (np.arctan2(dy, dx) - yaw + np.pi) % (2 * np.pi) - np.pi
-            if dist < 0.15: self.i += 1; self.get_logger().info(f"waypoint {self.i}/{len(self.wps)} reached at t={t:.1f}")
+            if dist < 0.15: self.i += 1; self.wp_t.append(t); self.get_logger().info(f"waypoint {self.i}/{len(self.wps)} reached at t={t:.1f}")
             else:
                 cmd.angular.z = float(np.clip(1.2 * err, -0.6, 0.6))
                 cmd.linear.x = 0.3 if abs(err) < 0.25 else 0.0
@@ -71,7 +72,7 @@ class Teleop(Node):
 
     def finish(self):
         self.finished = True
-        np.savez_compressed(self.out, gt=np.array(self.gt), est=np.array(self.est),
+        np.savez_compressed(self.out, wp_t=np.array(self.wp_t), gt=np.array(self.gt), est=np.array(self.est),
                             cloud=np.concatenate(self.cloud) if self.cloud else np.zeros((0, 3), np.int32),
                             **({} if self.grid is None else dict(grid=np.array(self.grid.data, np.int8), grid_info=np.array([self.grid.info.resolution, self.grid.info.width, self.grid.info.height, self.grid.info.origin.position.x, self.grid.info.origin.position.y]))))
         self.get_logger().info(f"saved {self.out}: gt {len(self.gt)}, est {len(self.est)}, cloud chunks {len(self.cloud)}")
