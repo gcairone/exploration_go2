@@ -25,7 +25,8 @@ RAD, INFL, CS = 0.22, 0.35, 3.0
 FOOT = "[[0.35, 0.16], [0.35, -0.16], [-0.35, -0.16], [-0.35, 0.16]]"
 if MODE == "footprint": INFL = 0.45
 # "hybrid" (rooms and doors): global plan keeps the centre >= 0.30 m from obstacles (a turning Go2 sweeps ~0.38 m), DWB checks the real body
-if MODE == "hybrid": RAD, INFL = 0.30, 0.55
+if MODE.startswith("hybrid"): RAD, INFL = 0.30, 0.55
+# "hybrid_shim": + Nav2 RotationShimController around DWB (turns in place towards the path first; DWB alone oscillates left/right at sharp turns into doors)
 lc = out["local_costmap"]["local_costmap"]["ros__parameters"]
 lc.update(global_frame="map", rolling_window=True, width=4, height=4, resolution=0.05, robot_radius=RAD, plugins=["static_layer", "inflation_layer"])
 lc["static_layer"] = {"plugin": "nav2_costmap_2d::StaticLayer", "map_topic": "/projected_map", "map_subscribe_transient_local": True,
@@ -41,7 +42,10 @@ gc.pop("obstacle_layer", None)
 if LRAD is not None: lc["robot_radius"] = LRAD
 if MODE == "footprint":
     for cm in (lc, gc): cm.pop("robot_radius", None); cm["footprint"] = FOOT
-if MODE == "hybrid": lc.pop("robot_radius", None); lc["footprint"] = FOOT
+if MODE.startswith("hybrid"): lc.pop("robot_radius", None); lc["footprint"] = FOOT
+if MODE == "hybrid_shim":
+    f.update(plugin="nav2_rotation_shim_controller::RotationShimController", primary_controller="dwb_core::DWBLocalPlanner",
+             angular_dist_threshold=0.6, forward_sampling_distance=0.5, rotate_to_heading_angular_vel=0.6, max_angular_accel=2.0, simulate_ahead_time=1.0)
 pl = out["planner_server"]["ros__parameters"]["GridBased"]; pl.update(use_astar=True, allow_unknown=False, tolerance=0.3)
 vs = out["velocity_smoother"]["ros__parameters"]
 vs.update(max_velocity=[VX, 0.0, WZ], min_velocity=[-0.2, 0.0, -WZ], max_accel=[1.0, 0.0, 2.0], max_decel=[-1.0, 0.0, -2.0])
