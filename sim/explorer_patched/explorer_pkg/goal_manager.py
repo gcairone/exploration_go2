@@ -13,6 +13,10 @@ from std_msgs.msg import Float32MultiArray
 from sensor_msgs.msg import PointCloud2
 from geometry_msgs.msg import PoseStamped
 from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import OccupancyGrid, Odometry
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
+import numpy as np
 
 
 class State(Enum):
@@ -59,6 +63,12 @@ class GoalManager(Node):
         self.declare_parameter('stall_timeout', 25.0)     # cancel + blacklist a goal when the robot has not moved 0.3 m for this long
         self.stall_timeout = self.get_parameter('stall_timeout').value; self.stalled = False; self.prog = None
         self.create_timer(2.0, self.watchdog)
+        # escape manoeuvre after a stall: the Go2 side-steps / backs away from the closest mapped obstacle (no rotation), then the next goal
+        self.map = None; self.odom = None; self.escape = None
+        self.create_subscription(OccupancyGrid, '/projected_map', lambda m: setattr(self, 'map', m),
+                                 QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE))
+        self.create_subscription(Odometry, '/Odometry', lambda m: setattr(self, 'odom', m), 10)
+        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10); self.create_timer(0.05, self.escape_step)
         self.blacklist_radius = self.get_parameter('blacklist_radius').value
         self.blacklist_ttl = self.get_parameter('blacklist_ttl').value
         self.current_goal_handle = None
@@ -287,10 +297,10 @@ class GoalManager(Node):
             self.handle_goal_completion(True)
         elif status == GoalStatus.STATUS_ABORTED:
             self.get_logger().warn('Goal abortito')
-            self.handle_goal_completion(False)
+            if not self.start_escape(radius=0.5): self.handle_goal_completion(False)   # wedged against something: step away first
         elif status == GoalStatus.STATUS_CANCELED and self.stalled:
             self.stalled = False; self.prog = None
-            self.handle_goal_completion(False)
+            if not self.start_escape(): self.handle_goal_completion(False)   # otherwise called when the escape ends
         elif status == GoalStatus.STATUS_CANCELED:
             self.get_logger().info('Goal cancellato (preemption dinamica)')
             self.index = 0  
@@ -368,6 +378,32 @@ class GoalManager(Node):
         """Progress of the robot (for the stall watchdog)."""
         p = feedback_msg.feedback.current_pose.pose.position; now = time.time()
         if self.prog is None or math.hypot(p.x - self.prog[0], p.y - self.prog[1]) > 0.3: self.prog = (p.x, p.y, now)
+
+    def start_escape(self, radius=0.7, speed=0.15, dur=2.5):
+        """Direction away from the occupied cells within `radius` of the robot (inverse-square weighted), in the robot frame."""
+        if self.map is None or self.odom is None: return False
+        m = self.map; r = m.info.resolution; W, H = m.info.width, m.info.height; ox, oy = m.info.origin.position.x, m.info.origin.position.y
+        p = self.odom.pose.pose.position; q = self.odom.pose.pose.orientation; yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        i0, j0 = int((p.x - ox) / r), int((p.y - oy) / r); k = int(radius / r) + 1
+        g = np.array(m.data, np.int8).reshape(H, W)[max(j0 - k, 0):j0 + k + 1, max(i0 - k, 0):i0 + k + 1]
+        jj, ii = np.nonzero(g >= 65)
+        if len(jj) == 0: return False
+        cx = ox + (ii + max(i0 - k, 0) + 0.5) * r; cy = oy + (jj + max(j0 - k, 0) + 0.5) * r; dx, dy = p.x - cx, p.y - cy; d2 = dx * dx + dy * dy
+        near = d2 < radius * radius
+        if not near.any(): return False
+        vx, vy = (dx[near] / d2[near]).sum(), (dy[near] / d2[near]).sum(); n = math.hypot(vx, vy)
+        if n < 1e-6: return False
+        vx, vy = vx / n * speed, vy / n * speed; c, s_ = math.cos(yaw), math.sin(yaw)
+        self.escape = (c * vx + s_ * vy, -s_ * vx + c * vy, time.time() + dur)
+        self.get_logger().warn(f'Manovra di sgancio: v robot = ({self.escape[0]:+.2f}, {self.escape[1]:+.2f}) m/s per {dur:.1f} s')
+        return True
+
+    def escape_step(self):
+        if self.escape is None: return
+        t = Twist()
+        if time.time() < self.escape[2]:
+            t.linear.x, t.linear.y = self.escape[0], self.escape[1]; self.cmd_pub.publish(t); return
+        self.cmd_pub.publish(t); self.escape = None; self.handle_goal_completion(False)
 
     def watchdog(self):
         """Nav2 needs minutes of recoveries before it aborts a goal the robot cannot reach (e.g. one wedged against furniture):

@@ -49,7 +49,7 @@ if MODE == "footprint":
 if MODE.startswith("hybrid") or MODE in ("omni", "rpp"): lc.pop("robot_radius", None); lc["footprint"] = FOOT
 if MODE == "rpp":
     c["FollowPath"] = dict(plugin="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController", desired_linear_vel=VX,
-        lookahead_dist=0.6, min_lookahead_dist=0.3, max_lookahead_dist=0.9, lookahead_time=1.5, rotate_to_heading_angular_vel=0.6,
+        lookahead_dist=0.45, min_lookahead_dist=0.3, max_lookahead_dist=0.6, lookahead_time=1.5, rotate_to_heading_angular_vel=0.6,
         transform_tolerance=0.2, use_velocity_scaled_lookahead_dist=False, min_approach_linear_velocity=0.05, approach_velocity_scaling_dist=0.6,
         use_collision_detection=True, max_allowed_time_to_collision_up_to_carrot=1.0, use_regulated_linear_velocity_scaling=True,
         use_cost_regulated_linear_velocity_scaling=False, regulated_linear_scaling_min_radius=0.9, regulated_linear_scaling_min_speed=0.1,
