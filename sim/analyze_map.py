@@ -3,7 +3,7 @@
 usage: analyze_map.py run.npz out.png [maze.txt] [start_x start_y]   (map frame = sensor start frame, yaw 0)"""
 import sys, pathlib, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from world import read_maze, CELL
-d = np.load(sys.argv[1]); maze = sys.argv[3] if len(sys.argv) > 3 else str(pathlib.Path(__file__).parent.parent / "share/maze_creator/maze.txt")
+d = np.load(sys.argv[1]); maze = sys.argv[3] if len(sys.argv) > 3 else str(pathlib.Path(__file__).parent / "mazes/maze.txt")
 x0, y0 = (float(sys.argv[4]), float(sys.argv[5])) if len(sys.argv) > 5 else (3.0, -3.5)
 rows = read_maze(maze); res, W, H, ox, oy = d["grid_info"]; W, H = int(W), int(H); g = d["grid"].reshape(H, W)
 yy, xx = np.mgrid[0:H, 0:W]; cx = ox + (xx + 0.5) * res + x0; cy = oy + (yy + 0.5) * res + y0     # cell centres in WORLD coords

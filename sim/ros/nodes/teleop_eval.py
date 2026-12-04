@@ -12,7 +12,7 @@ from sensor_msgs.msg import PointCloud2
 from nav_msgs.msg import OccupancyGrid
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 
-ROUTES = {   # world coordinates of the default maze (share/maze_creator/maze.txt)
+ROUTES = {   # world coordinates of the default maze (sim/mazes/maze.txt)
     "maze_loop": [(3.75, -3.75), (3.75, -1.2), (3.75, -3.75), (5.2, -3.75), (0.8, -3.75), (3.0, -3.75)],
     "corridor": [(5.2, -3.75), (0.8, -3.75), (3.0, -3.75)],
 }

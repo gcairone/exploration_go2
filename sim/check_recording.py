@@ -1,9 +1,49 @@
 #!/usr/bin/env python3
-"""Sanity checks of a record_run.py recording before it is rendered. usage: check_recording.py REC.npz [maze.txt start_x start_y]"""
+"""Sanity checks of a record_run.py recording before it is rendered. usage: check_recording.py REC.npz [maze.txt start_x start_y | world.json]"""
 import sys, pathlib, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from world import read_maze, CELL
 d = np.load(sys.argv[1]); t, pose, grids, gi = d["t"], d["pose"], d["grids"], d["ginfo"]; vox, vt, vs = d["vox"], d["vox_t"], float(d["vox_size"])
 ok = True
+
+
+def world_json_check():
+    """Box world: distance of each 3D point to the nearest true surface (walls, pillars, furniture, floor; 3D, inside or outside),
+    after the best rigid transform (shift, yaw; floor height from the cloud). Points between 0.1 and 2.2 m above the floor
+    (walls, pillars, furniture; not floor or ceiling, which would be trivially close) must be >= 85 % within 30 cm."""
+    import worlds
+    from scipy.ndimage import distance_transform_edt
+    spec = worlds.load(sys.argv[2]); x0, y0 = spec["start"][:2]; W, H = spec["size"]; r_ = 0.05; lo = (-0.5, -0.5, -0.3)
+    nx, ny, nz = int((W + 1) / r_), int((H + 1) / r_), int(3.6 / r_)
+    sol = worlds.solid3d(spec, lo[0], lo[1], lo[2], nx, ny, nz, r_)
+    dist = (distance_transform_edt(~sol) + distance_transform_edt(sol)) * r_; del sol
+    low = xyz[xyz[:, 2] < 0]; hz, he = np.histogram(low[:, 2], bins=np.arange(-1.5, 0.01, 0.05)); zf = he[hz.argmax()] + 0.025   # floor layer of the cloud
+    h0 = -zf + 0.5 * vs                                                                                                            # voxel centres sit half a voxel above the surface
+    zw = xyz[:, 2] + h0; side = (zw > 0.1) & (zw < 2.2); pts = xyz[side][:: max(1, side.sum() // 15000)]
+    def score(dx, dy, yaw, dz=0.0):
+        c, s_ = np.cos(yaw), np.sin(yaw); px = pts[:, 0] * c - pts[:, 1] * s_ + x0 + dx; py = pts[:, 0] * s_ + pts[:, 1] * c + y0 + dy; pz = pts[:, 2] + h0 + dz
+        ii = np.clip(((px - lo[0]) / r_).astype(int), 0, nx - 1); jj = np.clip(((py - lo[1]) / r_).astype(int), 0, ny - 1); kk = np.clip(((pz - lo[2]) / r_).astype(int), 0, nz - 1)
+        v = dist[kk, jj, ii]; score.last = v; return np.median(v)
+    best = (9, 0, 0, 0)
+    for yaw in np.radians(np.arange(-3, 3.01, 0.5)):
+        for dx in np.arange(-0.5, 0.51, 0.1):
+            for dy in np.arange(-0.5, 0.51, 0.1):
+                m = score(dx, dy, yaw)
+                if m < best[0]: best = (m, dx, dy, yaw)
+    for _ in range(2):
+        m0, dx0, dy0, yaw0 = best
+        for yaw in yaw0 + np.radians(np.arange(-0.5, 0.51, 0.1)):
+            for dx in dx0 + np.arange(-0.1, 0.11, 0.025):
+                for dy in dy0 + np.arange(-0.1, 0.11, 0.025):
+                    m = score(dx, dy, yaw)
+                    if m < best[0]: best = (m, dx, dy, yaw)
+    score(*best[1:]); v = score.last; pc = np.percentile(v, [25, 50, 75, 90, 95]); w30 = np.mean(v <= 0.30)
+    print(f"floor of the cloud at z = {zf:.2f} m (sensor {h0:.2f} m above it); best rigid transform shift {best[1]:+.2f},{best[2]:+.2f} m, yaw {np.degrees(best[3]):+.2f} deg")
+    print(f"{len(pts)} points 0.1-2.2 m above the floor vs true surfaces: percentiles 25/50/75/90/95 = {', '.join(f'{100*q:.0f}' for q in pc)} cm, within 30 cm: {100*w30:.0f} %")
+    chk("3D cloud matches the world (>= 85 % of wall/furniture points within 30 cm of a true surface)", w30 >= 0.85)
+    pts = xyz[side]; tt = vt[side]; score(*best[1:]); v = score.last                       # by first-seen time: where does the map degrade?
+    for a in range(0, int(tt.max()) + 1, 100):
+        m = (tt >= a) & (tt < a + 100)
+        if m.sum() > 200: print(f"  points first seen {a:4d}-{a + 100:4d} s: {m.sum():6d}, median {100 * np.median(v[m]):.0f} cm, within 30 cm {100 * np.mean(v[m] <= 0.3):.0f} %")
 def chk(name, cond, info=""):
     global ok; ok &= bool(cond); print(f"[{'OK ' if cond else 'BAD'}] {name} {info}")
 dt = np.diff(t); print(f"snapshots {len(t)}, span {t[0]:.0f}-{t[-1]:.0f} s, grid crop {grids.shape[1:]} @ {gi[0]:.2f} m, {len(vox)} voxels")
@@ -13,10 +53,13 @@ known = (grids != -1).sum(axis=(1, 2)); chk("2D map grows", known[-1] > known[0]
 chk("3D map grows monotonically", (np.diff(d['nvox']) >= 0).all() and d['nvox'][-1] > 5 * max(d['nvox'][0], 1), f"(voxels {d['nvox'][0]} -> {d['nvox'][-1]})")
 chk("voxel times within the run", vt.min() >= 0 and vt.max() <= t[-1] + 3, f"(first seen {vt.min():.1f}..{vt.max():.1f} s)")
 xyz = (vox + 0.5) * vs; print(f"3D extent x {xyz[:,0].min():.1f}..{xyz[:,0].max():.1f}, y {xyz[:,1].min():.1f}..{xyz[:,1].max():.1f}, z {xyz[:,2].min():.1f}..{xyz[:,2].max():.1f} m (map frame = sensor start)")
-zl, zh = np.percentile(xyz[:, 2], [0.5, 99.5]); chk("3D z range plausible: 0.5-99.5 % of voxels within -1.0..2.6 m (floor ~ -0.4, ceiling ~ +2.0; a few outliers beyond are ignored)", zl > -1.0 and zh < 2.6, f"({zl:.2f}..{zh:.2f})")
+zl, zh = np.percentile(xyz[:, 2], [0.5, 99.5]); ZMAX = 3.2 if len(sys.argv) > 2 and sys.argv[2].endswith(".json") else 2.6      # box worlds: ceilings up to 3.0 m above the floor
+chk(f"3D z range plausible: 0.5-99.5 % of voxels within -1.0..{ZMAX} m (floor below the sensor start, ceiling above; a few outliers beyond are ignored)", zl > -1.0 and zh < ZMAX, f"({zl:.2f}..{zh:.2f})")
 chk("robot inside the 2D window", ((pose[:, 0] > gi[1]) & (pose[:, 0] < gi[1] + grids.shape[2] * gi[0]) & (pose[:, 1] > gi[2]) & (pose[:, 1] < gi[2] + grids.shape[1] * gi[0])).all())
 fn = d["front_n"]; print(f"frontier points per snapshot: min {fn.min()} median {int(np.median(fn))} max {fn.max()}")
-if len(sys.argv) > 4:
+if len(sys.argv) > 2 and sys.argv[2].endswith(".json"):
+    world_json_check()
+elif len(sys.argv) > 4:
     from scipy.ndimage import distance_transform_edt
     rows = read_maze(sys.argv[2]); x0, y0 = float(sys.argv[3]), float(sys.argv[4]); r_ = 0.05
     wall = np.zeros((int(len(rows) * CELL / r_) + 40, int(len(rows[0]) * CELL / r_) + 40), bool)       # fine wall mask, world frame, +20 cells margin

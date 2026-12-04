@@ -33,7 +33,7 @@ Tracking fidelity is secondary: the ramp/limits trade tracking accuracy for not 
 
 ## Sensors for the full-pipeline test (`mid360.py`, `world.py`)
 
-- `world.py`: MuJoCo maze built from `share/maze_creator/maze.txt` (same geometry as the Gazebo generator). Start the robot >= 1 cell from walls.
+- `world.py`: MuJoCo maze built from `sim/mazes/maze.txt` (same geometry as the Gazebo generator). Start the robot >= 1 cell from walls.
 - `mid360.py`: Livox Mid-360 as MuJoCo ray casting (`mj_multiRay`) with the real non-repetitive scan pattern
   (`livox_laser_simulation/scan_mode/mid360.csv`, FOV +52/-7 deg, 200 kpts/s, 10 Hz), cast in 5 ms packets from the
   sensor pose at that instant -> physical motion distortion; per-point time offset like a Livox driver. Post-processing:
@@ -209,7 +209,7 @@ sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --fps 30               
 ```
 Both panels use the **same fixed camera** (`--az -28 --el 55`, framed on the final map from the first frame, no orbit): left the accumulated 3D map (ceiling hidden above 1.4 m, coloured by height, robot + path on the floor),
 right the 2D map drawn on the floor plane with the same projection (grey = unknown, white = free, black = occupied, orange = frontiers, robot arrow, trajectory), so the two overlap point by point.
-`media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (5.0 s, 800x400, 75 frames, ~290x) come from the recording in `results/exploration_recording.npz`
+`media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (5.0 s, 800x400, 75 frames, ~145x) come from the recording in `results/exploration_recording.npz`
 (ring maze, patched `goal_manager` + local radius 0.17, 724 s of simulated time, 102 m, 21 of 25 goals reached; strict coverage 98.1 % at the cut, 32 frontier cells left).
 
 Checks on the recording: regular 2 s sampling; no pose jumps; 2D known area and 3D voxel count grow monotonically; voxel first-seen times inside the run; robot inside the 2D window; 3D z range

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a record_run.py recording: left = accumulated 3D map (fixed camera, ceiling hidden, coloured by height, robot + path), right = the 2D map over time
 drawn on the floor plane with the SAME camera (so the two panels overlap), with the robot, its trajectory and the frontier points.
-usage: render_video.py REC.npz OUT_DIR [--frames 10,50,120] [--fps 30] [--az -28] [--el 55]
+usage: render_video.py REC.npz OUT_DIR [--frames 10,50,120] [--fps 30] [--az -28] [--el 55] [--zcut 2.1] [--name 'world']
 Without --frames: renders all snapshots to OUT_DIR/f%04d.png and encodes OUT_DIR/exploration.mp4 (ffmpeg)."""
 import sys, os, subprocess, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
@@ -10,12 +10,15 @@ sel = [int(v) for v in sys.argv[sys.argv.index("--frames") + 1].split(",")] if "
 fps = int(sys.argv[sys.argv.index("--fps") + 1]) if "--fps" in sys.argv else 30
 t, pose, grids, gi = d["t"], d["pose"], d["grids"], d["ginfo"]; fn = d["front_n"]; fo = np.r_[0, np.cumsum(fn)]; front = d["front"]
 vs = float(d["vox_size"]); vox, vt = d["vox"], d["vox_t"]; xyz = ((vox + 0.5) * vs).astype(np.float32)
-keep = xyz[:, 2] < 1.4                                           # hide the ceiling (voxels above 1.4 m: slab from ~1.5 to 2.2 m above the sensor start) so the inside is visible
+arg = lambda k, dflt: float(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else dflt
+_h, _e = np.histogram(xyz[xyz[:, 2] < 0, 2], bins=np.arange(-1.5, 0.01, 0.05)); ZF = _e[_h.argmax()] + 0.025    # floor = densest layer below the sensor
+ZC = ZF + arg("--zcut", 2.1)                                    # hide everything higher than 2.1 m above the floor (ceilings from 2.3 m) so the inside is visible
+keep = xyz[:, 2] < ZC
 xyz, vt = xyz[keep], vt[keep]; order = np.argsort(vt); xyz, vt = xyz[order], vt[order]
 H, W = grids.shape[1:]; res = gi[0]; ext = [gi[1], gi[1] + W * res, gi[2], gi[2] + H * res]
+NAME = (sys.argv[sys.argv.index('--name') + 1] + ':   ') if '--name' in sys.argv else ''
 cmap2d = ListedColormap([(0.17, 0.17, 0.17), (1, 1, 1), (0, 0, 0)])            # unknown / free / occupied
-arg = lambda k, dflt: float(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else dflt
-AZ, EL = np.radians(arg("--az", -28)), np.radians(arg("--el", 55)); ZF = -0.68          # fixed camera; ZF = floor height (mode of the lowest voxels)
+AZ, EL = np.radians(arg("--az", -28)), np.radians(arg("--el", 55))          # fixed camera
 cx, cy = 0.5 * (xyz[:, 0].min() + xyz[:, 0].max()), 0.5 * (xyz[:, 1].min() + xyz[:, 1].max())
 
 
@@ -36,7 +39,7 @@ frames = sel if sel is not None else range(len(t))
 for n, k in enumerate(frames):
     a3.clear(); a2.clear(); m = vt <= t[k]; p = xyz[m]
     sx, sy, dep = project(p); o = np.argsort(-dep)                                   # far to near
-    a3.scatter(sx[o], sy[o], c=p[o, 2], cmap="turbo", vmin=-0.6, vmax=1.4, s=3.2, marker="s", linewidths=0, rasterized=True)
+    a3.scatter(sx[o], sy[o], c=p[o, 2], cmap="turbo", vmin=ZF + 0.08, vmax=ZC, s=3.2, marker="s", linewidths=0, rasterized=True)
     tr = pose[: k + 1, :3].copy(); tr[:, 2] = ZF; tx, ty, _ = project(tr); a3.plot(tx, ty, "-", color="w", lw=1.4, alpha=0.9)
     rx, ry, _ = project(np.array([pose[k, 0], pose[k, 1], ZF])); a3.plot([rx], [ry], "o", color="red", ms=9, mec="w")
     a3.set_xlim(*XL); a3.set_ylim(*YL); a3.set_aspect("equal"); a3.set_facecolor("#111"); a3.set_xticks([]); a3.set_yticks([])
@@ -50,7 +53,7 @@ for n, k in enumerate(frames):
     a2.annotate("", xy=(hx[1], hy[1]), xytext=(hx[0], hy[0]), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5, mutation_scale=18))
     a2.plot([hx[0]], [hy[0]], "o", color="red", ms=9, mec="w", mew=1.2); a2.set_xlim(*XL); a2.set_ylim(*YL); a2.set_aspect("equal"); a2.set_xticks([]); a2.set_yticks([])
     a2.set_title("2D map (/projected_map, same camera): dark grey unknown, white free, black occupied; orange = frontiers", fontsize=8.5)
-    fig.suptitle(f"t = {t[k]:5.0f} s   (simulated robot, SLAM + Nav2 + frontier exploration)", fontsize=12, y=0.985)
+    fig.suptitle(f"{NAME}t = {t[k]:5.0f} s   (simulated Go2, FAST-LIO + Nav2 + frontier exploration)", fontsize=12, y=0.985)
     fig.savefig(os.path.join(out, f"f{k:04d}.png" if sel is not None else f"f{n:04d}.png")); 
     if n % 25 == 0: print("frame", n, "/", len(frames), flush=True)
 if sel is None:

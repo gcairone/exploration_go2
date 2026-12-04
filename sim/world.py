@@ -1,9 +1,9 @@
-"""MuJoCo worlds for exploration tests. Maze format = share/maze_creator/maze.txt ('#' wall, '.' free),
-same geometry as maze_creator.py (0.5 m cells, 1.5 m walls, x = col*0.5, y = -row*0.5)."""
+"""MuJoCo worlds for exploration tests. Maze format = sim/mazes/maze.txt ('#' wall, '.' free),
+same geometry as the Gazebo maze generator of the original setup (0.5 m cells, x = col*0.5, y = -row*0.5). Box worlds with rooms: worlds.py."""
 import numpy as np
 import mujoco
 
-CELL, WALL_H = 0.5, 1.5   # defaults of maze_creator.py (Gazebo, 2D lidar)
+CELL, WALL_H = 0.5, 1.5   # cell size and wall height of the original Gazebo generator
 
 
 def read_maze(path_or_text):

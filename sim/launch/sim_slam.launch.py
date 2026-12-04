@@ -20,7 +20,7 @@ def generate_launch_description():
         DeclareLaunchArgument("rtf", default_value="1.0"), DeclareLaunchArgument("projector", default_value="ref"),
         DeclareLaunchArgument("start_row", default_value="7.5"), DeclareLaunchArgument("start_col", default_value="6"),
         DeclareLaunchArgument("start_yaw", default_value="0.0"), DeclareLaunchArgument("map_size", default_value="40"), DeclareLaunchArgument("map_res", default_value="0.1"),
-        DeclareLaunchArgument("maze", default_value=os.path.join(SIM, "../share/maze_creator/maze.txt")),
+        DeclareLaunchArgument("maze", default_value=os.path.join(SIM, "mazes/maze.txt")),
         ExecuteProcess(cmd=["python", os.path.join(SIM, "ros/nodes/go2_sim_node.py"), "--ros-args",
                             "-p", ["rtf:=", LaunchConfiguration("rtf")], "-p", ["maze:=", LaunchConfiguration("maze")], "-p", ["start_row:=", LaunchConfiguration("start_row")],
                             "-p", ["start_col:=", LaunchConfiguration("start_col")], "-p", ["start_yaw:=", LaunchConfiguration("start_yaw")]],

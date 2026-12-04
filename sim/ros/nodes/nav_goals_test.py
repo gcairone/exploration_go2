@@ -13,7 +13,7 @@ from nav2_msgs.action import NavigateToPose, ComputePathToPose
 from action_msgs.msg import GoalStatus
 
 SIM = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(SIM)); from world import read_maze, CELL   # noqa: E402
-ROWS = read_maze(str(SIM.parent / "share/maze_creator/maze.txt"))
+ROWS = read_maze(str(SIM / "mazes/maze.txt"))
 WALLS = [(c * CELL, -r * CELL) for r, l in enumerate(ROWS) for c, ch in enumerate(l) if ch == "#"]
 
 

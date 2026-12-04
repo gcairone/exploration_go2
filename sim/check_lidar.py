@@ -4,7 +4,7 @@ import numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot 
 from go2_sim import Go2Sim
 from world import read_maze, maze_edit, compose, cell_xy
 from mid360 import SensorRig, add_imu_site
-rows = read_maze(str(HERE.parent / "share/maze_creator/maze.txt"))
+rows = read_maze(str(HERE / "mazes/maze.txt"))
 x, y = cell_xy(7, 6)
 sim = Go2Sim(world_edit=compose(maze_edit(rows), add_imu_site()), start=(x, y, 0.0)); rig = SensorRig(sim)
 sim.advance(1.5); rig._buf = []; rig._poses = []; rig._t0 = None; rig.next_tick = sim.data.time + rig.tick

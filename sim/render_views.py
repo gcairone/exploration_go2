@@ -5,7 +5,7 @@ import sys, pathlib, numpy as np, matplotlib; matplotlib.use("Agg"); import matp
 from matplotlib.patches import Rectangle
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from world import read_maze, CELL
 d = np.load(sys.argv[1]); pre = sys.argv[2]; x0, y0 = (float(sys.argv[3]), float(sys.argv[4])) if len(sys.argv) > 4 else (3.0, -3.5)
-rows = read_maze(str(pathlib.Path(__file__).parent.parent / "share/maze_creator/maze.txt"))
+rows = read_maze(str(pathlib.Path(__file__).parent / "mazes/maze.txt"))
 P = d["cloud"] * 0.05 + [x0, y0, 0.0]                      # cloud in world xy (z stays in the SLAM frame: sensor start = 0, floor ~ -0.4)
 traj = d["gt"][:, 1:4]; est = d["est"][:, 1:4] + [x0, y0, 0.0]
 def walls(ax, **kw):

@@ -7,7 +7,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 SIM = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(SIM)); from world import read_maze, CELL   # noqa: E402
-ROWS = read_maze(str(SIM.parent / "share/maze_creator/maze.txt"))
+ROWS = read_maze(str(SIM / "mazes/maze.txt"))
 
 
 def main():

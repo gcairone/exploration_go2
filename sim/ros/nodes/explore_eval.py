@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Passive evaluator of an exploration run: samples coverage of the true traversable area (from the 2D map the robot built),
 distance travelled, Nav2 goal outcomes and frontier counts; stops on timeout / coverage / no frontier published for a while.
-usage: explore_eval.py OUT_PREFIX MAZE.txt START_ROW START_COL TIMEOUT_S [map_topic=/projected_map]   (writes OUT.json and OUT.npz)"""
+usage: explore_eval.py OUT_PREFIX MAZE.txt|WORLD.json START_ROW START_COL TIMEOUT_S   (a .json world has its own start; ROW/COL ignored) [map_topic=/projected_map]   (writes OUT.json and OUT.npz)"""
 import sys, json, pathlib
 import numpy as np, rclpy
 from rclpy.node import Node
@@ -11,12 +11,15 @@ from sensor_msgs.msg import PointCloud2
 from action_msgs.msg import GoalStatusArray, GoalStatus
 from scipy.ndimage import distance_transform_edt, binary_dilation
 SIM = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(SIM)); from world import read_maze, CELL   # noqa: E402
+import worlds   # noqa: E402
 
 
 class Eval(Node):
     def __init__(self, out, maze, row, col, timeout, topic):
         super().__init__("explore_eval", parameter_overrides=[rclpy.parameter.Parameter("use_sim_time", value=True)])
-        self.out, self.timeout = out, timeout; rows = read_maze(maze); self.x0, self.y0 = col * CELL, -row * CELL
+        self.out, self.timeout = out, timeout; self.spec = worlds.load(maze) if maze.endswith(".json") else None
+        if self.spec: self.x0, self.y0 = self.spec["start"][:2]; rows = None
+        else: rows = read_maze(maze); self.x0, self.y0 = col * CELL, -row * CELL
         self.rows = rows; self.map = None; self.gt = []; self.nfront = 0; self.t_front = None; self.series = []; self.goals = {}
         self.create_subscription(OccupancyGrid, topic, lambda m: setattr(self, "map", m),
                                  QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE))
@@ -39,6 +42,7 @@ class Eval(Node):
 
     def truth(self, mp):                                 # traversable ground-truth cells (>= 0.3 m from every wall) on the map grid
         r = mp.info.resolution; W, H = mp.info.width, mp.info.height; ox, oy = mp.info.origin.position.x, mp.info.origin.position.y
+        if self.spec: return worlds.traversable(self.spec, ox + self.x0, oy + self.y0, W, H, r)[0]
         yy, xx = np.mgrid[0:H, 0:W]; wx = ox + (xx + 0.5) * r + self.x0; wy = oy + (yy + 0.5) * r + self.y0
         c = np.round(wx / CELL).astype(int); rr = np.round(-wy / CELL).astype(int); nr, nc = len(self.rows), len(self.rows[0])
         ins = (rr >= 0) & (rr < nr) & (c >= 0) & (c < nc); wall = np.ones((H, W), bool); free = np.zeros((H, W), bool)

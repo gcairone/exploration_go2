@@ -9,7 +9,7 @@ post-processing, IMU model. Outside (ROS2 interface, what the robot exposes):
   pub  /clock                 rosgraph_msgs/Clock        simulated time (run every other node with use_sim_time:=true)
   pub  /tf_static             base_link -> livox_frame   (mount pose)
   pub  /ground_truth/odom     nav_msgs/Odometry          world -> livox_frame, ONLY for evaluation
-Parameters: maze, start_row, start_col, start_yaw, rtf (1.0 = real time, 0 = as fast as possible), cmd_timeout,
+Parameters: maze (maze .txt or world .json from make_worlds.py; a .json carries its own start pose), start_row, start_col, start_yaw, rtf (1.0 = real time, 0 = as fast as possible), cmd_timeout,
             lidar_pos [x,y,z], lidar_rpy [r,p,y], wall_height (m, 2.4), ceiling (true)
 """
 import pathlib, struct, sys, threading, time
@@ -29,6 +29,7 @@ SIM = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SIM))
 from go2_sim import Go2Sim                                    # noqa: E402
 from world import read_maze, maze_edit, compose, cell_xy      # noqa: E402
+import worlds                                                 # noqa: E402
 from mid360 import SensorRig, LidarCfg, add_imu_site, rot_rpy  # noqa: E402
 
 G = 9.81
@@ -45,14 +46,17 @@ class Go2SimNode(Node):
         super().__init__("go2_sim")
         from rcl_interfaces.msg import ParameterDescriptor
         P = lambda n, d: self.declare_parameter(n, d, ParameterDescriptor(dynamic_typing=True))   # `rtf:=0` / `start_row:=32` arrive as ints
-        maze = P("maze", str(SIM.parent / "share/maze_creator/maze.txt")).value
+        maze = P("maze", str(SIM / "mazes/maze.txt")).value
         r, c = float(P("start_row", 7.5).value), float(P("start_col", 6).value)   # fractional = between cell centres
         yaw = float(P("start_yaw", 0.0).value)
         wall_h = float(P("wall_height", 2.4).value); ceiling = bool(P("ceiling", True).value)
         self.rtf = float(P("rtf", 1.0).value); self.cmd_timeout = float(P("cmd_timeout", 0.5).value)
         lcfg = LidarCfg(pos=tuple(P("lidar_pos", [0.0, 0.0, 0.10]).value), rpy=tuple(P("lidar_rpy", [0.0, 0.0, 0.0]).value))
-        rows = read_maze(maze); x, y = cell_xy(r, c)
-        self.sim = Go2Sim(world_edit=compose(maze_edit(rows, wall_h, ceiling), add_imu_site(cfg=lcfg)), start=(x, y, yaw))
+        if maze.endswith(".json"):                 # box world (worlds.py): geometry, ceilings and start pose come from the spec
+            spec = worlds.load(maze); x, y, yaw = spec["start"]; wedit = worlds.spec_edit(spec)
+        else:
+            rows = read_maze(maze); x, y = cell_xy(r, c); wedit = maze_edit(rows, wall_h, ceiling)
+        self.sim = Go2Sim(world_edit=compose(wedit, add_imu_site(cfg=lcfg)), start=(x, y, yaw))
         self.rig = SensorRig(self.sim, lcfg)
         self.sim.advance(1.5)                      # let the robot settle before sensors start
         self.rig.next_tick = self.sim.data.time + self.rig.tick; self.rig._buf = []; self.rig._poses = []; self.rig._t0 = None
