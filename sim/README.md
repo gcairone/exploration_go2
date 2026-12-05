@@ -51,7 +51,6 @@ ROS2 **Humble** from RoboStack (conda, ~5 GB in `/opt/mm`), with Nav2, PCL, rviz
 (Ubuntu 24.04; RoboStack has no Foxy). FAST-LIO has no prebuilt package anywhere, so `Ericsii/FAST_LIO_ROS2` is cloned at a
 pinned commit and compiled with colcon (~1 min). It needs the `livox_ros_driver2` message type: `ros/livox_ros_driver2` is a
 message-only stand-in (MIT, same CustomMsg/CustomPoint as Livox's driver) so no SDK or hardware is needed. Run `ros_run.sh <cmd>`.
-Cloud environment note: the session is on the `exploration_go2` environment (allows packages.ros.org); the conda route works without it.
 
 ## Full simulated pipeline: one node + FAST-LIO (`launch/sim_slam.launch.py`)
 

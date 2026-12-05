@@ -9,3 +9,7 @@ sim/policies/
 sim/.cache/
 sim/ros_ws/
 *.pyc
+
+# markdown: only the READMEs are tracked
+*.md
+!README.md
