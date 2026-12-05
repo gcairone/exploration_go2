@@ -1,4 +1,4 @@
-# MuJoCo simulation of the Unitree Go2 (controller tests)
+# MuJoCo simulation of the Go2 exploration stack
 
 ```bash
 python3 -m venv sim/.venv && sim/.venv/bin/pip install mujoco numpy torch osqp scipy matplotlib tqdm gymnasium imageio-ffmpeg pillow
@@ -93,6 +93,7 @@ ray tracing; the level Mid-360 (0.4 m high, scan from +52 deg to -7 deg) sees th
 scan on `/cloud_registered` unless `dense_publish_en: true`. With `allow_unknown: false` (Navfn) that gives no path. `map_projector_rt.py` casts a ray from the
 sensor through every point (floor point = free up to it, obstacle-band point = occupied at its end) and takes the ground height from the low-passed
 sensor z, so it does not depend on seeing the floor. Images: `media/rt_views.png` (cloud + map, ray traced), `media/ref_dense_views.png`, `media/map_ref_dense.png`.
+Two later changes to `map_projector_rt.py` (found in the box worlds, where walls are 15 cm thick): a ray no longer marks free the cell just before its end point (at 0.1 m that cell is often the wall itself, seen at a grazing angle), and a cell already occupied loses free evidence 4x slower (`occupied_free_scale: 0.25`). Without them rays passing close to a thin wall, plus the SLAM yaw noise, wore it away and opened gaps in it in the 2D map.
 The unmodified user projector can be built for comparison with `ros/map_projector_ref` (the explorer_pkg `package.xml` exports `ament_python`, so colcon
 does not build its C++ node by itself).
 
@@ -203,13 +204,15 @@ What I found in the nodes (they are not modified; the patched copy is `sim/explo
 `RECORD=1 REC_ARGS="2.0 0.1" sim/explore_run.sh ...` starts `ros/nodes/record_run.py` next to the run: every 2 s of simulated time it stores the cropped 2D map, the SLAM pose and the frontier points,
 and continuously the 3D map = `/cloud_registered` voxelised at 10 cm with the time each voxel was first seen. Then:
 ```bash
-sim/.venv/bin/python sim/check_recording.py REC.npz sim/mazes/ring.txt 3.0 -16.25   # sanity checks (below) -- run this BEFORE rendering
+sim/.venv/bin/python sim/check_recording.py REC.npz sim/mazes/ring.txt 3.0 -16.25   # sanity checks (below) -- run this BEFORE rendering (world: REC.npz sim/worlds/NAME.json)
 sim/.venv/bin/python sim/trim_recording.py REC.npz TMAX OUT.npz                    # optional: cut the recording
-sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --fps 30                  # frames + exploration.mp4; options --az -28 --el 55 (camera)
+sim/.venv/bin/python sim/render_video.py OUT.npz frames/ --zcut 1.4 --name 'ring maze'   # frames + exploration.mp4; options --az -28 --el 55 (camera), --fps 30, --ss 3
+ffmpeg -i frames/exploration.mp4 -vf "setpts=PTS/X,fps=15,scale=800:-1:flags=area,palettegen" pal.png   # gif: X = mp4 length / 5 s, then the same filter + paletteuse, -t 5
 ```
-Both panels use the **same fixed camera** (`--az -28 --el 55`, framed on the final map from the first frame, no orbit): left the accumulated 3D map (ceiling hidden above 1.4 m, coloured by height, robot + path on the floor),
+Both panels use the **same fixed camera** (`--az -28 --el 55`, framed on the final map from the first frame, no orbit): left the accumulated 3D map (hidden above `--zcut` m over the floor: 1.4 for the mazes, 2.1 default for the worlds, so ceilings do not cover the inside; coloured by height, robot + path on the floor),
 right the 2D map drawn on the floor plane with the same projection (grey = unknown, white = free, black = occupied, orange = frontiers, robot arrow, trajectory), so the two overlap point by point.
-`media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (5.0 s, 800x400, 75 frames, ~145x) come from the recording in `results/exploration_recording.npz`
+The 2D grid is drawn as a mesh (one quad per cell) at 3x resolution and averaged down: at 1280x640 a 0.1 m cell is ~1.5 px and plain resampling dropped the thin walls.
+`media/exploration.mp4` (12 s = 60x real time, 1280x640) and `media/exploration.gif` (4.9 s, 800x400, 15 fps, ~145x) come from the recording in `results/exploration_recording.npz`
 (ring maze, patched `goal_manager` + local radius 0.17, 724 s of simulated time, 102 m, 21 of 25 goals reached; strict coverage 98.1 % at the cut, 32 frontier cells left).
 
 Checks on the recording: regular 2 s sampling; no pose jumps; 2D known area and 3D voxel count grow monotonically; voxel first-seen times inside the run; robot inside the 2D window; 3D z range
@@ -219,3 +222,64 @@ with the SLAM yaw wobbling in turns, walls are ~+-10-20 cm thick in the 3D view)
 What the checks caught: the same run continued to 903 s and **degraded after ~750 s** (voxels first seen 750-905 s: median 20 cm, only 62 % within 30 cm, z range -2.0..3.0 m, estimated z jumping from -0.23 to +0.26 m) while the robot was doing recovery behaviours after aborted goals;
 it was cut at 725 s, when the map was already complete. An earlier recording stopped at the old 99 % criterion left the bottom corridor half explored, so `explore_eval.py` now stops at **strict** coverage >= 98.5 %
 (see the coverage note above). Final recipe (row 8), 5 runs: 4 reached >= 96 % strict coverage, 1 got stuck (`results/explore_ring_patched_manager_lrad017_run4_stuck.json`).
+
+## Indoor worlds with rooms, furniture and ceilings (`worlds.py`, `make_worlds.py`, `worlds/*.json`)
+
+Three 26 x 18 m worlds (same outer rectangle as the ring maze, more rooms), generated by `make_worlds.py` (-> `worlds/*.json`, `media/worlds.png`):
+- **offices**: crooked L and U corridors, small offices and nested rooms, an open space with desk clusters, pillars, a cabinet and a partition, kitchenette, meeting room, storage room, sofa, barrier, crate;
+- **warehouse**: hall with a 2 x 3 pillar grid, shelving rows, pallets, a machine, two barriers (one at an angle), half of the hall roofed; a diagonal corridor with small offices;
+- **apartments**: two flats around an open courtyard, a chamfered corner, a crooked corridor, beds, tables, sofas, low benches (0.5 m, inside the obstacle band).
+
+All boxes and cylinders (walls 3 m, 15 cm thick, doors 1.5 m; furniture as plain volumes, some rotated). The floor is planar. Each room has its own ceiling (2.3-3.0 m) and two rooms per world have none,
+so FAST-LIO sees ceilings at different heights and open sky. The JSON format is in `worlds.py`; `go2_sim_node.py` builds the MuJoCo scene from it, `explore_eval.py` takes the ground truth from it,
+`check_recording.py` scores the 3D map against it (`explore_run.sh WORLD.json 0 0 ...`: the start pose is in the file).
+
+Ground truth and margins: traversable = cells >= 0.3 m from any geometry in the projector band (0.15-0.9 m above the floor), connected to the start: 330-336 m² per world.
+`worlds.margins()` checks there is no hidden pocket: the free area reachable only through passages narrower than 0.9 m is 0.013 / 0.015 / 0.013 m² (offices / warehouse / apartments), i.e. corner slivers.
+Doors were 1.2 m at first: too narrow for this pipeline (walls in the 2D map are ~0.1 m fatter per side, plus the inflation), the robot got stuck in most of them.
+
+### Exploration in the worlds
+
+Final configuration (`explore_run.sh` with `EXPLORER_PKG=$PWD/sim/explorer_patched NAV2_PARAMS=$PWD/sim/config/nav2_sim_rpp.yaml RTF=0.85`):
+- Nav2 `rpp` (`make_nav2_params.py rpp 0.1 nav2_sim_rpp.yaml`): Regulated Pure Pursuit (lookahead 0.3-0.6 m, rotate to heading in place), global costmap radius 0.38 m (the circle a turning Go2 sweeps) + inflation 0.65 m,
+  local costmap = the body footprint 0.70 x 0.32 m (collision check of the controller);
+- patched `goal_manager`: blacklist of failed goals (1.0 m, 300 s), a stall watchdog (no 0.3 m of progress in 25 s -> cancel + blacklist), an escape manoeuvre after a failed goal
+  (2.5 s at 0.15 m/s on `/cmd_vel`, away from mapped obstacles closer than 0.7 m), and reached goals whose frontier is still there are not sent again (0.5 m);
+- projector with the two thin-wall fixes above; `RTF=0.85` leaves CPU headroom on 4 cores (lidar + robot alone take ~0.75 s per simulated second).
+
+| world | run | result |
+|---|---|---|
+RESULTS_ROWS
+
+How it got there (offices, doors 1.2 m for r1-r5; each row is **one** run, all stopped by hand once stuck; `results/explore_offices_variants_r1-r7.json`):
+
+| # | Nav2 / manager | result |
+|---|---|---|
+| r1 | robot params (radius 0.22, inflation 0.35, DWB), local radius 0.17 | 38 % strict at 629 s, stuck |
+| r2 | global radius 0.30 + inflation 0.55, local = body footprint (DWB) | 37 % at 528 s |
+| r3 | r2 + RotationShimController | 37 % at 352 s; the controller missed its rate much more often (CPU), dropped |
+| r4 | r2 + DWB with lateral and backward motion | 30 % at 588 s |
+| r5 | r4 + stall watchdog | 39 % at 600 s, 7 cancels |
+| r6 | r5, doors 1.5 m | 39 % at 515 s |
+| r7 | RPP, global radius 0.38 / inflation 0.65 | 77 % at 1010 s, 12 aborted goals |
+| r8 | r7 + escape manoeuvre, lookahead 0.45, projector last-cell fix | **97.4 %** strict, stop: no frontiers (1570 s, 208 m; 97.4 % already at 1180 s) (`results/explore_offices_rpp_escape_run8.json`) |
+
+What the worlds showed (on top of the findings of the maze runs):
+* **DWB cuts corners** with a 0.7 m long body: it drives the robot into door frames and wall corners, and the robot's own Nav2 configuration has no backward or lateral motion to get out
+  (r1-r6). RPP follows the global path, which keeps 0.38 m from obstacles, and turns in place; that fixed most of it (r7).
+* **Rooms with furniture leave shadow frontiers** (unknown cells behind and under tables, between a cabinet and a wall) that are reachable in the costmap but cannot be cleared:
+  goals there are reached and the frontier stays, or they fail; the blacklist and the reached-goal rule keep the manager from looping on them. Before that rule the manager sent the same
+  reached goal ~260 times within ~15 s of simulated time at the end of r8 (each "succeeded" at once).
+* **`goal_manager` start-up**: `process_update` compares the new scores with the previous ones and only goes on when two consecutive messages have the same number of candidates, so the first goal
+  can take ~60 s while the map grows quickly.
+* **Back and forth**: the information-gain / distance score switches between small nearby frontiers in different rooms; the robot crosses the same corridor several times (see the path in the videos).
+* **Map drift**: FAST-LIO has no loop closure; in the 1570 s offices run the map frame moved by 0.6 m (each 200 s slice of the map still matches the world: 92-100 % of points within 30 cm),
+  in the 530 s warehouse run by 0.2 m. `check_recording.py` fits each slice on its own and reports the drift.
+
+Videos (same renderer as the maze video; mp4 at 60x, gif <= 5 s):
+
+| | |
+|---|---|
+| `media/explore_offices.gif` | OFFICES_VIDEO |
+| `media/explore_warehouse.gif` | warehouse run 1: 530 s, 2 s snapshots, 8.8 s mp4 |
+| `media/explore_apartments.gif` | APARTMENTS_VIDEO |

@@ -47,7 +47,8 @@ Not a kinematic stand-in: the simulated robot is the Go2 itself, and the sensor 
 - **Robot:** MuJoCo model of the Go2 (MuJoCo Menagerie) walking with a foothold planner + MPC + whole-body controller, driven by `/cmd_vel` like the real robot.
 - **Lidar + IMU:** Mid-360 model on MuJoCo ray casting with the real scan pattern (200 k points/s, motion distortion, range noise, dropouts) and an IMU with noise and bias drift,
   published as the Livox driver does (`/livox/lidar`, `/livox/imu`).
-- **Same software as the robot:** FAST-LIO, the 2D projector, Nav2 with the robot's parameters and the **unmodified** `explorer_pkg` nodes, on simulated time.
+- **Same software as the robot:** FAST-LIO, the 2D projector (ray-traced variant), Nav2 and the `explorer_pkg` nodes, run from source on simulated time
+  (`frontier_scanner` unmodified; the runs shown here use a patched copy of `goal_manager` that blacklists failed goals and gets out of stalls, and in the worlds Nav2 with Regulated Pure Pursuit, see `sim/README.md`).
   Ground truth is used only to score the runs (map accuracy, coverage, drift).
 - **Worlds:** mazes and three 26 x 18 m indoor worlds with rooms, angled corridors, pillars, barriers, furniture and ceilings at different heights or missing.
 
