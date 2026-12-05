@@ -54,7 +54,13 @@ Not a kinematic stand-in: the simulated robot is the Go2 itself, and the sensor 
 
 <p align="center"><img src="sim/media/worlds.png" width="900"></p>
 
-<!-- WORLD_GIFS -->
+Exploration of the three worlds (same renderer: 3D map left, 2D map on the floor plane right; each gif is the exploration in 5 s):
+
+<p align="center"><img src="sim/media/explore_offices.gif" width="800"><br><sub>offices: 97.2 % of the traversable area (strict) in 928 s, 179 m walked (some walls of the rooms seen again late are doubled in the 3D map: SLAM drift, no loop closure)</sub></p>
+<p align="center"><img src="sim/media/explore_warehouse.gif" width="800"><br><sub>warehouse: 98.6 % of the traversable area (strict) in 531 s, 76 m walked</sub></p>
+<p align="center"><img src="sim/media/explore_apartments.gif" width="800"><br><sub>apartments: 98.1 % in 696 s, 110 m walked (video up to 718 s; the run stopped at 826 s with no frontiers left)</sub></p>
+
+One run per world with the final configuration; the earlier variants and their failures are in `sim/README.md`.
 
 Setup, commands, every result and what was found along the way (SLAM drift on loops, projector comparison, Nav2 margins, issues of the exploration nodes,
 real-time performance): **[sim/README.md](sim/README.md)**.

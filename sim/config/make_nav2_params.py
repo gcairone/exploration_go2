@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Derive config/nav2_sim.yaml from Humble's default nav2_params.yaml (so node/plugin names are right) with the
-changes needed for the simulated Go2.  Run inside the Humble env:  sim/ros_run.sh python sim/config/make_nav2_params.py"""
+changes needed for the simulated Go2.  Run inside the Humble env:
+    sim/ros_run.sh python sim/config/make_nav2_params.py [radius|footprint|hybrid|hybrid_shim|omni|rpp] [GRES] [OUTNAME] [LRAD]
+(the worlds use: rpp 0.1 nav2_sim_rpp.yaml)"""
 import copy, os, sys, yaml
 B = os.path.join(os.environ["CONDA_PREFIX"], "share/nav2_bringup/params/nav2_params.yaml")
 p = yaml.safe_load(open(B))
@@ -54,14 +56,14 @@ if MODE == "rpp":
         use_collision_detection=True, max_allowed_time_to_collision_up_to_carrot=1.0, use_regulated_linear_velocity_scaling=True,
         use_cost_regulated_linear_velocity_scaling=False, regulated_linear_scaling_min_radius=0.9, regulated_linear_scaling_min_speed=0.1,
         use_rotate_to_heading=True, allow_reversing=False, rotate_to_heading_min_angle=0.785, max_angular_accel=2.0, max_robot_pose_search_dist=10.0)
-if MODE in ("hybrid_omni", "omni"):   # + the Go2 can side-step and walk backwards: lets DWB get out of a corner it cannot turn in (0.7 m body)
-    f.update(min_vel_x=-0.15, min_vel_y=-0.2, max_vel_y=0.2, vy_samples=5, vx_samples=10) if MODE == "omni" else f.update(min_vel_x=-0.15, min_vel_y=-0.2, max_vel_y=0.2, vy_samples=7, vx_samples=12)
-if MODE in ("hybrid_shim", "hybrid_omni"):
+if MODE == "omni":   # + the Go2 can side-step and walk backwards: lets DWB get out of a corner it cannot turn in (0.7 m body)
+    f.update(min_vel_x=-0.15, min_vel_y=-0.2, max_vel_y=0.2, vy_samples=5, vx_samples=10)
+if MODE == "hybrid_shim":
     f.update(plugin="nav2_rotation_shim_controller::RotationShimController", primary_controller="dwb_core::DWBLocalPlanner",
              angular_dist_threshold=0.6, forward_sampling_distance=0.5, rotate_to_heading_angular_vel=0.6, max_angular_accel=2.0, simulate_ahead_time=1.0)
 pl = out["planner_server"]["ros__parameters"]["GridBased"]; pl.update(use_astar=True, allow_unknown=False, tolerance=0.3)
 vs = out["velocity_smoother"]["ros__parameters"]
-VY = 0.2 if MODE in ("hybrid_omni", "omni") else 0.0
+VY = 0.2 if MODE == "omni" else 0.0
 vs.update(max_velocity=[VX, VY, WZ], min_velocity=[-0.2, -VY, -WZ], max_accel=[1.0, 1.0, 2.0], max_decel=[-1.0, -1.0, -2.0])
 bh = out["behavior_server"]["ros__parameters"]; bh.update(max_rotational_vel=0.6, min_rotational_vel=0.3)
 yaml.safe_dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), OUTNAME), "w"), sort_keys=False)

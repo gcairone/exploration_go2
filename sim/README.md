@@ -240,7 +240,11 @@ Doors were 1.2 m at first: too narrow for this pipeline (walls in the 2D map are
 
 ### Exploration in the worlds
 
-Final configuration (`explore_run.sh` with `EXPLORER_PKG=$PWD/sim/explorer_patched NAV2_PARAMS=$PWD/sim/config/nav2_sim_rpp.yaml RTF=0.85`):
+Final configuration:
+```bash
+cd sim && RTF=0.85 EXPLORER_PKG=$PWD/explorer_patched NAV2_PARAMS=$PWD/config/nav2_sim_rpp.yaml RECORD=1 REC_ARGS="2.0 0.1 -3,25,-10.5,9.5" \
+  ./explore_run.sh $PWD/worlds/warehouse.json 0 0 56 1800 /tmp/warehouse      # REC_ARGS: snapshot period, voxel size, 2D crop (m, SLAM frame)
+```
 - Nav2 `rpp` (`make_nav2_params.py rpp 0.1 nav2_sim_rpp.yaml`): Regulated Pure Pursuit (lookahead 0.3-0.6 m, rotate to heading in place), global costmap radius 0.38 m (the circle a turning Go2 sweeps) + inflation 0.65 m,
   local costmap = the body footprint 0.70 x 0.32 m (collision check of the controller);
 - patched `goal_manager`: blacklist of failed goals (1.0 m, 300 s), a stall watchdog (no 0.3 m of progress in 25 s -> cancel + blacklist), an escape manoeuvre after a failed goal
@@ -249,7 +253,13 @@ Final configuration (`explore_run.sh` with `EXPLORER_PKG=$PWD/sim/explorer_patch
 
 | world | run | result |
 |---|---|---|
-RESULTS_ROWS
+| offices | r9 | **97.2 %** strict at 928 s, 179 m, 20 goals (15 reached, 3 aborted, 1 canceled), 1 stall, 2 escapes; stop: no frontiers at 1123 s (`results/explore_offices_run9.json`) |
+| warehouse | r1 | **98.6 %** at 531 s, 76 m, 15 goals (10 reached, 4 aborted), 3 escapes; stop: coverage (`results/explore_warehouse_run1.json`; run before the reached-goal rule) |
+| apartments | r1 | **98.1 %** at 696 s, 110 m, 21 goals (15 reached, 3 aborted, 2 canceled), 3 stalls, 3 escapes; stop: no frontiers at 826 s (`results/explore_apartments_run1.json`) |
+
+One run per world with this configuration, plus offices r8 (same Nav2 and escape, projector without the hysteresis and no reached-goal rule: 97.4 % strict, 97.3 % at 1175 s). All four finished; that is 4 of 4, not a guarantee:
+the maze runs showed that identical runs can still get stuck. The missing 2-3 % was not analysed cell by cell; the few frontier cells left at the end are next to barriers
+and furniture (last frames of the videos).
 
 How it got there (offices, doors 1.2 m for r1-r5; each row is **one** run, all stopped by hand once stuck; `results/explore_offices_variants_r1-r7.json`):
 
@@ -262,7 +272,7 @@ How it got there (offices, doors 1.2 m for r1-r5; each row is **one** run, all s
 | r5 | r4 + stall watchdog | 39 % at 600 s, 7 cancels |
 | r6 | r5, doors 1.5 m | 39 % at 515 s |
 | r7 | RPP, global radius 0.38 / inflation 0.65 | 77 % at 1010 s, 12 aborted goals |
-| r8 | r7 + escape manoeuvre, lookahead 0.45, projector last-cell fix | **97.4 %** strict, stop: no frontiers (1570 s, 208 m; 97.4 % already at 1180 s) (`results/explore_offices_rpp_escape_run8.json`) |
+| r8 | r7 + escape manoeuvre, lookahead 0.45, projector last-cell fix | **97.4 %** strict, stop: no frontiers (1570 s, 208 m; 97.3 % already at 1175 s) (`results/explore_offices_rpp_escape_run8.json`) |
 
 What the worlds showed (on top of the findings of the maze runs):
 * **DWB cuts corners** with a 0.7 m long body: it drives the robot into door frames and wall corners, and the robot's own Nav2 configuration has no backward or lateral motion to get out
@@ -273,13 +283,14 @@ What the worlds showed (on top of the findings of the maze runs):
 * **`goal_manager` start-up**: `process_update` compares the new scores with the previous ones and only goes on when two consecutive messages have the same number of candidates, so the first goal
   can take ~60 s while the map grows quickly.
 * **Back and forth**: the information-gain / distance score switches between small nearby frontiers in different rooms; the robot crosses the same corridor several times (see the path in the videos).
-* **Map drift**: FAST-LIO has no loop closure; in the 1570 s offices run the map frame moved by 0.6 m (each 200 s slice of the map still matches the world: 92-100 % of points within 30 cm),
-  in the 530 s warehouse run by 0.2 m. `check_recording.py` fits each slice on its own and reports the drift.
+* **Map drift**: FAST-LIO has no loop closure. `check_recording.py` fits each 200 s slice of the 3D map (by first-seen time) to the world on its own: warehouse and apartments
+  98-100 % of points within 30 cm in every slice, drift 0.20 / 0.23 m; offices r8 92-100 %, drift 0.45 m. **Offices r9 fails the check in one slice** (600-800 s: 72 %): the rooms in the
+  north-west were seen again after ~10 min and their walls were added a second time ~0.3-0.4 m off (doubled walls in the 3D map); drift 0.44 m. The video shows that run as it is.
 
 Videos (same renderer as the maze video; mp4 at 60x, gif <= 5 s):
 
 | | |
 |---|---|
-| `media/explore_offices.gif` | OFFICES_VIDEO |
-| `media/explore_warehouse.gif` | warehouse run 1: 530 s, 2 s snapshots, 8.8 s mp4 |
-| `media/explore_apartments.gif` | APARTMENTS_VIDEO |
+| `media/explore_offices.gif` | offices r9 up to 940 s (exploration done at 928 s), 15.7 s mp4 |
+| `media/explore_warehouse.gif` | warehouse r1, whole run (530 s), 8.8 s mp4 |
+| `media/explore_apartments.gif` | apartments r1 up to 720 s (exploration done at 696 s), 12 s mp4 |
