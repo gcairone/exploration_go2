@@ -1,6 +1,7 @@
 #!/bin/bash
-# Closed-loop exploration test with the UNMODIFIED explorer_pkg nodes (frontier_scanner + goal_manager) on the simulated Go2:
-#   explore_run.sh MAZE.txt START_ROW START_COL MAP_SIZE_M TIMEOUT_S OUT_PREFIX
+# Closed-loop exploration test with the explorer_pkg nodes (frontier_scanner + goal_manager) on the simulated Go2:
+#   explore_run.sh MAZE.txt|WORLD.json START_ROW START_COL MAP_SIZE_M TIMEOUT_S OUT_PREFIX   (a world .json has its start: pass 0 0)
+# env: EXPLORER_PKG (default: the unmodified nodes in ros2_ws), NAV2_PARAMS, EXPLORER_PARAMS, MAP_RES, RTF, RECORD=1 + REC_ARGS
 # sim + FAST-LIO + ray-traced projector + Nav2 + explorer nodes (run from the source tree, params: config/explorer_sim.yaml) + passive evaluator.
 cd "$(dirname "$0")"; MAZE=$1; SR=$2; SC=$3; SZ=$4; TMO=$5; OUT=$6; mkdir -p "$(dirname "$OUT")"
 PKG=${EXPLORER_PKG:-$PWD/../ros2_ws/src/explorer_pkg}   # EXPLORER_PKG=$PWD/explorer_patched uses the patched goal_manager

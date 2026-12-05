@@ -12,7 +12,7 @@ import os, sys, pathlib
 import numpy as np
 import mujoco
 
-_REPO = pathlib.Path(__file__).parent / "third_party/quadruped-locomotion-mujoco"
+_REPO = pathlib.Path(__file__).parents[1] / "third_party/quadruped-locomotion-mujoco"
 sys.path.insert(0, str(_REPO))
 from common import go2                                   # noqa: E402
 from stack.stack import StackController, STAND, TROT     # noqa: E402

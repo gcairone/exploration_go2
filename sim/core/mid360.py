@@ -14,8 +14,8 @@ import pathlib
 import numpy as np
 import mujoco
 
-_PATTERN_SRC = pathlib.Path(__file__).parent / "third_party/livox_laser_simulation/scan_mode/mid360.csv"
-_PATTERN_NPZ = pathlib.Path(__file__).parent / ".cache/mid360_pattern.npz"
+_PATTERN_SRC = pathlib.Path(__file__).parents[1] / "third_party/livox_laser_simulation/scan_mode/mid360.csv"
+_PATTERN_NPZ = pathlib.Path(__file__).parents[1] / ".cache/mid360_pattern.npz"
 G = 9.81
 
 

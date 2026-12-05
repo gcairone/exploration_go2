@@ -6,7 +6,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory
 
 SIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PARAMS = os.environ.get("NAV2_PARAMS", os.path.join(SIM, "config/nav2_sim.yaml"))   # e.g. config/nav2_sim_res05.yaml
+PARAMS = os.environ.get("NAV2_PARAMS", os.path.join(SIM, "config/nav2_sim.yaml"))   # e.g. config/nav2_sim_rpp.yaml
 
 
 def generate_launch_description():

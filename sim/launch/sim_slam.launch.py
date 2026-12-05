@@ -1,5 +1,5 @@
 """Simulated Go2+Mid-360 (one node) + FAST-LIO + TF bridge + 3D->2D projector.
-ros2 launch sim/launch/sim_slam.launch.py [rtf:=1.0] [projector:=ref|rt|none]"""
+ros2 launch sim/launch/sim_slam.launch.py [rtf:=1.0] [projector:=rt|none] [maze:=mazes/X.txt|worlds/X.json] [map_size:=40]"""
 import os
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess
@@ -8,16 +8,12 @@ from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 SIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROJ_REF = {  # the repo's own map_projector_bayesian, parameters adapted to the FAST-LIO frame (sensor start = z 0, ground = -0.4)
-    "use_sim_time": True, "z_min": -0.25, "z_max": 0.9, "obstacle_thresh": 2, "resolution": 0.1, "width": 40.0, "height": 40.0,
-    "lio_sam_cloud_topic": "/cloud_registered", "l1_cloud_topic": "/unused_l1", "lio_sam_cloud_skip": 1, "map_topic": "/projected_map",
-    "publish_interval": 1.0, "prob_pos_tresh": 0.7, "prob_neg_tresh": 0.3, "log_odds_max_incr": 0.9, "log_odds_min_incr": 0.2}
 
 
 def generate_launch_description():
     proj = LaunchConfiguration("projector")
     return LaunchDescription([
-        DeclareLaunchArgument("rtf", default_value="1.0"), DeclareLaunchArgument("projector", default_value="ref"),
+        DeclareLaunchArgument("rtf", default_value="1.0"), DeclareLaunchArgument("projector", default_value="rt"),
         DeclareLaunchArgument("start_row", default_value="7.5"), DeclareLaunchArgument("start_col", default_value="6"),
         DeclareLaunchArgument("start_yaw", default_value="0.0"), DeclareLaunchArgument("map_size", default_value="40"), DeclareLaunchArgument("map_res", default_value="0.1"),
         DeclareLaunchArgument("maze", default_value=os.path.join(SIM, "mazes/maze.txt")),
@@ -30,6 +26,4 @@ def generate_launch_description():
         ExecuteProcess(cmd=["python", os.path.join(SIM, "ros/nodes/slam_tf_bridge.py"), "--ros-args", "-p", "use_sim_time:=true"], output="screen"),
         ExecuteProcess(cmd=["python", os.path.join(SIM, "ros/nodes/map_projector_rt.py"), "--ros-args", "-p", "use_sim_time:=true", "-p", ["width:=", LaunchConfiguration("map_size"), ".0"], "-p", ["height:=", LaunchConfiguration("map_size"), ".0"], "-p", ["resolution:=", LaunchConfiguration("map_res")]], output="screen",
                        condition=IfCondition(PythonExpression(["'", proj, "' == 'rt'"]))),
-        Node(package="map_projector_ref", executable="map_projector_bayesian", name="map_projector", output="screen",
-             parameters=[PROJ_REF], condition=IfCondition(PythonExpression(["'", proj, "' == 'ref'"]))),
     ])

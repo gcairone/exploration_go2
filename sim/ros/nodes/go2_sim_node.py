@@ -26,7 +26,7 @@ from builtin_interfaces.msg import Time
 from livox_ros_driver2.msg import CustomMsg
 
 SIM = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(SIM))
+sys.path.insert(0, str(SIM / "core"))
 from go2_sim import Go2Sim                                    # noqa: E402
 from world import read_maze, maze_edit, compose, cell_xy      # noqa: E402
 import worlds                                                 # noqa: E402

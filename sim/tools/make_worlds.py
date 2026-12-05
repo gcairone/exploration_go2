@@ -7,8 +7,8 @@ to media/worlds.png, and checks the margins: every free cell must be reachable t
 Ceilings at 2.3-3.0 m per room, some rooms (and the courtyard / half the hall) without one. Walls 3.0 m, doors 1.5 m, floor flat.
 usage: make_worlds.py [--no-plot]"""
 import sys, pathlib, math, numpy as np
-sys.path.insert(0, str(pathlib.Path(__file__).parent)); from worlds import Builder, margins   # noqa: E402
-OUT = pathlib.Path(__file__).parent / "worlds"; OUT.mkdir(exist_ok=True)
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "core")); from worlds import Builder, margins   # noqa: E402
+OUT = pathlib.Path(__file__).parents[1] / "worlds"; OUT.mkdir(exist_ok=True)
 
 
 def offsets(center, w):
@@ -139,4 +139,4 @@ if __name__ == "__main__":
     specs = [offices(), warehouse(), apartments()]
     for s in specs:
         zone, pockets, d = margins(s); print(f"{s['name']}: {len(s['geoms'])} geoms, free (>= 0.3 m from obstacles, connected) {zone.sum() * 0.0025:.1f} m2, reachable only through < 0.9 m: {pockets.sum() * 0.0025:.2f} m2")
-    if "--no-plot" not in sys.argv: plot(specs, pathlib.Path(__file__).parent / "media" / "worlds.png")
+    if "--no-plot" not in sys.argv: plot(specs, pathlib.Path(__file__).parents[1] / "media" / "worlds.png")

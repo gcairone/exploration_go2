@@ -10,7 +10,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry
 from sensor_msgs.msg import PointCloud2
 from action_msgs.msg import GoalStatusArray, GoalStatus
 from scipy.ndimage import distance_transform_edt, binary_dilation
-SIM = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(SIM)); from world import read_maze, CELL   # noqa: E402
+SIM = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(SIM / "core")); from world import read_maze, CELL   # noqa: E402
 import worlds   # noqa: E402
 
 

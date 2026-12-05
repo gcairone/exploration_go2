@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sanity checks of a record_run.py recording before it is rendered. usage: check_recording.py REC.npz [maze.txt start_x start_y | world.json]"""
 import sys, pathlib, numpy as np
-sys.path.insert(0, str(pathlib.Path(__file__).parent)); from world import read_maze, CELL
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "core")); from world import read_maze, CELL
 d = np.load(sys.argv[1]); t, pose, grids, gi = d["t"], d["pose"], d["grids"], d["ginfo"]; vox, vt, vs = d["vox"], d["vox_t"], float(d["vox_size"])
 ok = True
 

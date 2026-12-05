@@ -62,8 +62,7 @@ Exploration of the three worlds (same renderer: 3D map left, 2D map on the floor
 
 One run per world with the final configuration; the earlier variants and their failures are in `sim/README.md`.
 
-Setup, commands, every result and what was found along the way (SLAM drift on loops, projector comparison, Nav2 margins, issues of the exploration nodes,
-real-time performance): **[sim/README.md](sim/README.md)**.
+Setup, commands, results and findings: **[sim/README.md](sim/README.md)**.
 
 ---
 
