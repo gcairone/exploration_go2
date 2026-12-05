@@ -47,18 +47,20 @@ def world_json_check():
         m = (tt >= a) & (tt < a + 200)
         if m.sum() < 500: continue
         pts = allp[m][:: max(1, m.sum() // 6000)]; b = (9, 0, 0, 0)
-        for yaw in best[3] + np.radians(np.arange(-2, 2.01, 0.5)):
+        for yaw in best[3] + np.radians(np.arange(-4, 4.01, 0.5)):
             for dx in best[1] + np.arange(-0.6, 0.61, 0.1):
                 for dy in best[2] + np.arange(-0.6, 0.61, 0.1):
                     mm = score(dx, dy, yaw)
                     if mm < b[0]: b = (mm, dx, dy, yaw)
-        score(*b[1:]); w = np.mean(score.last <= 0.3); fits.append((a, b, w))
+        score(*b[1:]); w = np.mean(score.last <= 0.3)
+        def place(tr): c, s_ = np.cos(tr[3]), np.sin(tr[3]); return np.c_[pts[:, 0] * c - pts[:, 1] * s_ + tr[1], pts[:, 0] * s_ + pts[:, 1] * c + tr[2]]
+        mv = np.median(np.hypot(*(place(b) - place(fits[0][1] if fits else b)).T)); fits.append((a, b, w, mv))   # how far this slice sits from where the first slice's transform puts it
         print(f"  points first seen {a:4d}-{a + 200:4d} s: {m.sum():6d}, own transform shift {b[1]:+.1f},{b[2]:+.1f} m yaw {np.degrees(b[3]):+.1f} deg, "
-              f"median {100 * b[0]:.0f} cm, within 30 cm {100 * w:.0f} %")
-    sh = np.array([[f[1][1], f[1][2]] for f in fits]); drift = np.hypot(*(sh - sh[0]).T).max()
+              f"median {100 * b[0]:.0f} cm, within 30 cm {100 * w:.0f} %, drift vs first slice {mv:.2f} m")
+    drift = max(f[3] for f in fits)
     chk("3D cloud matches the world locally (each 200 s slice >= 85 % within 30 cm of a true surface, own rigid transform)", min(f[2] for f in fits) >= 0.85,
         f"(worst {100 * min(f[2] for f in fits):.0f} %)")
-    chk("map drift (shift of the slices vs the first) <= 1.0 m", drift <= 1.0, f"({drift:.2f} m)")
+    chk("map drift (median displacement of a slice between its own transform and the first slice's) <= 1.0 m", drift <= 1.0, f"({drift:.2f} m)")
 def chk(name, cond, info=""):
     global ok; ok &= bool(cond); print(f"[{'OK ' if cond else 'BAD'}] {name} {info}")
 dt = np.diff(t); print(f"snapshots {len(t)}, span {t[0]:.0f}-{t[-1]:.0f} s, grid crop {grids.shape[1:]} @ {gi[0]:.2f} m, {len(vox)} voxels")
