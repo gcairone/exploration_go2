@@ -79,8 +79,9 @@ def interior_points(R, margin=0.15):
 
 def coverage(grid, res, ox, oy, px, py):
     """Fraction of points (px, py) that are known (free or occupied) in an occupancy grid."""
-    ci = ((px - ox) / res).astype(int)
-    ri = ((py - oy) / res).astype(int)
+    # Truncation maps points just below the grid origin into cell zero.
+    ci = np.floor((px - ox) / res).astype(int)
+    ri = np.floor((py - oy) / res).astype(int)
     ok = (ci >= 0) & (ci < grid.shape[1]) & (ri >= 0) & (ri < grid.shape[0])
     known = np.zeros(len(px), bool)
     known[ok] = grid[ri[ok], ci[ok]] >= 0
